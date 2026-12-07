@@ -1,0 +1,776 @@
+:root {
+  --denim-bg: #194469;
+  --denim-dark: #133554;
+  --blue-banner: #2874b8;
+  --yellow-header: #f7ba1e;
+  --ink: #111827;
+  --border-ink: #141414;
+  --card-bg: #ffffff;
+  --muted-line: #374151;
+  --watermark-blue: #6b8cae;
+  --danger: #dc2626;
+  --primary: #2563eb;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  color: var(--ink);
+  /* Tekstur denim biru tua */
+  background-color: var(--denim-bg);
+  background-image:
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.03) 0px,
+      rgba(255, 255, 255, 0.03) 2px,
+      transparent 2px,
+      transparent 4px
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(0, 0, 0, 0.06) 0px,
+      rgba(0, 0, 0, 0.06) 2px,
+      transparent 2px,
+      transparent 4px
+    ),
+    radial-gradient(circle at 50% 25%, #205480 0%, var(--denim-dark) 100%);
+  padding: 1rem;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Toolbar */
+.toolbar {
+  max-width: 1180px;
+  margin: 0 auto 1.25rem;
+  padding: 0.75rem 1rem;
+  background: rgba(255, 255, 255, 0.96);
+  border: 2.5px solid var(--border-ink);
+  border-radius: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.25);
+}
+
+.toolbar-group,
+.toolbar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.date-picker-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.date-picker-label input[type="date"] {
+  font: inherit;
+  padding: 0.35rem 0.55rem;
+  border: 2px solid var(--border-ink);
+  border-radius: 7px;
+  background: #fff;
+}
+
+.save-badge {
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.28rem 0.6rem;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #166534;
+  border: 1.5px solid #166534;
+}
+
+.btn {
+  appearance: none;
+  font: inherit;
+  font-size: 0.825rem;
+  font-weight: 700;
+  padding: 0.45rem 0.85rem;
+  border-radius: 8px;
+  border: 2px solid var(--border-ink);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+  box-shadow: 2px 2px 0 var(--border-ink);
+}
+
+.btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--border-ink);
+}
+
+.btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--border-ink);
+}
+
+.btn-primary {
+  background: var(--yellow-header);
+  color: var(--ink);
+}
+
+.btn-secondary {
+  background: #fff;
+  color: var(--ink);
+}
+
+.btn-danger {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+/* Kanvas Utama */
+.planner-canvas {
+  max-width: 1180px;
+  margin: 0 auto 2.5rem;
+}
+
+.comic-card {
+  background: var(--card-bg);
+  border: 3px solid var(--border-ink);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+}
+
+/* Grid Atas */
+.top-grid {
+  display: grid;
+  grid-template-columns: minmax(280px, 1.35fr) minmax(260px, 1fr);
+  align-items: end;
+  gap: 1.25rem;
+  margin-bottom: 0.9rem;
+  position: relative;
+}
+
+/* Wishlist Card */
+.wishlist-card {
+  overflow: hidden;
+}
+
+.wishlist-header {
+  display: grid;
+  grid-template-columns: 110px 24px 1fr;
+  align-items: center;
+  border-bottom: 1.5px solid var(--border-ink);
+  background: #f9fafb;
+}
+
+.wishlist-title {
+  margin: 0;
+  padding: 0.35rem 0.5rem;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-align: center;
+  letter-spacing: 0.04em;
+  border-right: 1.5px solid var(--border-ink);
+}
+
+.colon-cell {
+  text-align: center;
+  font-weight: 800;
+  font-size: 0.85rem;
+  border-right: 1.5px solid var(--border-ink);
+  padding: 0.3rem 0;
+}
+
+.wishlist-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.wishlist-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.wishlist-list:first-child {
+  border-right: 1.5px solid var(--border-ink);
+}
+
+.wishlist-list li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-items: center;
+  border-bottom: 1px solid #9ca3af;
+}
+
+.wishlist-list li:last-child {
+  border-bottom: none;
+}
+
+.wish-num {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+  padding: 0.28rem 0;
+  border-right: 1px solid #9ca3af;
+  background: #fcfcfd;
+}
+
+/* Date Card */
+.date-card {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  overflow: hidden;
+}
+
+.year-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 2px solid var(--border-ink);
+  background: #f9fafb;
+  padding: 0.25rem;
+}
+
+.year-input {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  inline-size: 5.5rem;
+  block-size: 2rem;
+  border: none;
+  background: transparent;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  text-align: center;
+  color: var(--ink);
+  letter-spacing: 0.06em;
+  outline: none;
+}
+
+.date-rows {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.date-row {
+  display: grid;
+  grid-template-columns: 78px 24px 1fr;
+  align-items: center;
+  border-bottom: 1.5px solid var(--border-ink);
+}
+
+.date-row:last-child {
+  border-bottom: none;
+}
+
+.date-label {
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 0.45rem 0.55rem;
+  border-right: 1.5px solid var(--border-ink);
+  letter-spacing: 0.03em;
+}
+
+.inline-input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 0.3rem 0.5rem;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink);
+  outline: none;
+}
+
+.inline-input:focus {
+  background: #fef9c3;
+}
+
+/* Papan Tabel Utama */
+.main-board {
+  position: relative;
+  padding: 0.45rem;
+  overflow: visible;
+}
+
+.board-banner {
+  background: var(--blue-banner);
+  color: #ffffff;
+  text-align: center;
+  padding: 0.65rem 1rem;
+  border: 2.5px solid var(--border-ink);
+  border-radius: 6px 6px 0 0;
+}
+
+.board-banner h1 {
+  margin: 0;
+  font-family: 'Fredoka', 'Plus Jakarta Sans', sans-serif;
+  font-size: clamp(1.2rem, 2.2vw, 1.6rem);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.table-wrapper {
+  position: relative;
+  overflow: auto;
+  max-inline-size: 100%;
+  border: 2.5px solid var(--border-ink);
+  border-top: none;
+  border-radius: 0 0 6px 6px;
+  background: #ffffff;
+  container-type: inline-size;
+}
+
+/* Watermark Tengah */
+.watermark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0.22;
+  z-index: 1;
+}
+
+.paper-plane {
+  width: 170px;
+  height: auto;
+  margin-bottom: -14px;
+}
+
+.watermark-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: 'Fredoka', sans-serif;
+  color: var(--watermark-blue);
+  line-height: 0.95;
+}
+
+.wm-title {
+  font-size: clamp(2.1rem, 4vw, 3.2rem);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.wm-sub {
+  margin-top: 0.35rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+}
+
+/* Tabel */
+table {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: transparent;
+  --label-1: "NO";
+  --label-2: "PANG'S JOB";
+  --label-3: "PROGRES 1";
+  --label-4: "PROGRES 2";
+  --label-5: "PROGRES 3";
+  --label-6: "EVALUASI";
+  --label-7: "TERMINATED";
+  --label-8: "AKSI";
+}
+
+thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 3;
+}
+
+thead th {
+  background: var(--yellow-header);
+  color: var(--border-ink);
+  font-size: 0.86rem;
+  font-weight: 800;
+  text-align: center;
+  padding: 0.6rem 0.5rem;
+  border-bottom: 2.5px solid var(--border-ink);
+  border-right: 2px solid var(--border-ink);
+  white-space: nowrap;
+}
+
+thead th:last-child {
+  border-right: none;
+}
+
+.col-no { width: 52px; }
+.col-job { min-width: 200px; }
+.col-prog { min-width: 130px; }
+.col-eval { min-width: 150px; }
+.col-term { min-width: 130px; }
+.col-act { width: 64px; }
+
+tbody tr {
+  background: rgba(255, 255, 255, 0.72);
+  transition: background-color 0.15s ease;
+}
+
+tbody tr:hover {
+  background: rgba(254, 249, 195, 0.55);
+}
+
+tbody th,
+tbody td {
+  border-bottom: 1.5px solid #4b5563;
+  border-right: 1.5px solid #4b5563;
+  padding: 0;
+  vertical-align: middle;
+}
+
+tbody tr:last-child th,
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+tbody td:last-child {
+  border-right: none;
+}
+
+tbody th {
+  text-align: center;
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 0.45rem 0.35rem;
+  background: rgba(249, 250, 251, 0.85);
+}
+
+.cell-input {
+  width: 100%;
+  min-height: 38px;
+  border: none;
+  background: transparent;
+  padding: 0.45rem 0.55rem;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink);
+  resize: none;
+  outline: none;
+  display: block;
+}
+
+.cell-input:focus {
+  background: rgba(254, 243, 199, 0.85);
+  box-shadow: inset 0 0 0 2px var(--blue-banner);
+}
+
+.cell-terminated {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0 0.4rem;
+}
+
+.term-check {
+  width: 17px;
+  height: 17px;
+  accent-color: #dc2626;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.row-is-terminated td:not(.col-act-cell) .cell-input {
+  text-decoration: line-through;
+  color: #6b7280;
+}
+
+.btn-del-row {
+  appearance: none;
+  background: transparent;
+  border: none;
+  color: #991b1b;
+  font-weight: 800;
+  font-size: 1rem;
+  cursor: pointer;
+  width: 100%;
+  height: 38px;
+  display: grid;
+  place-items: center;
+}
+
+.btn-del-row:hover {
+  background: #fee2e2;
+}
+
+/* Responsive Stacked Table via @container */
+@container (width < 680px) {
+  table,
+  thead,
+  tbody {
+    display: block;
+  }
+
+  thead {
+    display: none;
+  }
+
+  tbody tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin: 0.75rem;
+    border: 2.5px solid var(--border-ink);
+    border-radius: 10px;
+    overflow: hidden;
+    background: #fff;
+    box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.12);
+  }
+
+  tbody th {
+    grid-column: 1 / -1;
+    background: var(--yellow-header);
+    border-right: none;
+    border-bottom: 2px solid var(--border-ink);
+    text-align: left;
+    padding: 0.45rem 0.75rem;
+    font-size: 0.85rem;
+  }
+
+  tbody th::before {
+    content: var(--label-1) " ";
+    font-weight: 800;
+  }
+
+  tbody td {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border-right: 1px solid #d1d5db;
+    border-bottom: 1px solid #d1d5db;
+    padding: 0.4rem 0.6rem;
+  }
+
+  /* PANG'S JOB tampil penuh di baris atas */
+  tbody td:nth-child(2) {
+    grid-column: 1 / -1;
+    border-right: none;
+    background: #f8fafc;
+  }
+
+  /* Kolom genap di grid 2-kolom tidak perlu border kanan */
+  tbody td:nth-child(4),
+  tbody td:nth-child(6),
+  tbody td:nth-child(8) {
+    border-right: none;
+  }
+
+  tbody td:nth-child(7),
+  tbody td:nth-child(8) {
+    border-bottom: none;
+  }
+
+  tbody td::before {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 800;
+    color: var(--blue-banner);
+    margin-bottom: 0.15rem;
+    letter-spacing: 0.02em;
+  }
+
+  tbody td:nth-child(2)::before { content: var(--label-2); }
+  tbody td:nth-child(3)::before { content: var(--label-3); }
+  tbody td:nth-child(4)::before { content: var(--label-4); }
+  tbody td:nth-child(5)::before { content: var(--label-5); }
+  tbody td:nth-child(6)::before { content: var(--label-6); }
+  tbody td:nth-child(7)::before { content: var(--label-7); }
+  tbody td:nth-child(8)::before { content: var(--label-8); }
+
+  .cell-input {
+    min-height: 40px;
+    padding: 0.35rem 0.4rem;
+    font-size: 0.95rem;
+  }
+
+  .cell-terminated {
+    padding: 0;
+  }
+
+  .term-check {
+    width: 20px;
+    height: 20px;
+  }
+
+  .btn-del-row {
+    min-height: 40px;
+    border: 1.5px solid #fecaca;
+    border-radius: 6px;
+    background: #fef2f2;
+    font-size: 1.1rem;
+  }
+}
+
+/* Responsif Top Grid & Mobile Layout */
+@media (max-width: 860px) {
+  .top-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  /* Kartu tanggal tampil lebih dulu di HP */
+  .date-card {
+    order: -1;
+  }
+}
+
+@media (max-width: 640px) {
+  body {
+    padding: 0.6rem;
+  }
+
+  .toolbar {
+    padding: 0.75rem;
+    gap: 0.65rem;
+  }
+
+  .toolbar-group {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .date-picker-label {
+    flex: 1 1 auto;
+  }
+
+  .date-picker-label input[type="date"] {
+    min-height: 40px;
+    font-size: 0.95rem;
+  }
+
+  .toolbar-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem;
+  }
+
+  .btn {
+    min-height: 42px;
+    width: 100%;
+    font-size: 0.82rem;
+    padding: 0.45rem 0.6rem;
+  }
+
+  .inline-input {
+    min-height: 40px;
+    font-size: 0.95rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .wishlist-header {
+    grid-template-columns: 88px 20px 1fr;
+  }
+
+  .wishlist-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .wishlist-list:first-child {
+    border-right: none;
+    border-bottom: 1px solid #9ca3af;
+  }
+
+  .board-banner {
+    padding: 0.55rem 0.75rem;
+  }
+
+  .main-board {
+    padding: 0.3rem;
+  }
+}
+
+/* Native Modal Dialog */
+dialog {
+  border: 3px solid var(--border-ink);
+  border-radius: 12px;
+  padding: 1.25rem 1.4rem;
+  max-width: 420px;
+  width: calc(100% - 2rem);
+  box-shadow: 6px 6px 0 var(--border-ink);
+  background: #fff;
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(2px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+dialog h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+dialog p {
+  margin: 0 0 1.1rem;
+  font-size: 0.92rem;
+  line-height: 1.45;
+  color: #374151;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/* Print / PDF Styling */
+@media print {
+  body {
+    background: #fff;
+    padding: 0;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .comic-card {
+    box-shadow: none;
+  }
+
+  .table-wrapper {
+    overflow: visible;
+  }
+
+  .col-act,
+  .col-act-cell {
+    display: none !important;
+  }
+}

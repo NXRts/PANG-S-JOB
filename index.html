@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PANG'S JOB TODAY IS — Daily Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <!-- SheetJS untuk Import & Export Excel (.xlsx / .xls) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <!-- Toolbar Aksi (tidak ikut tercetak saat Print) -->
+  <header class="toolbar no-print" aria-label="Alat pengelola data">
+    <div class="toolbar-group">
+      <label class="date-picker-label" for="sheet-date-picker">
+        <span>Pilih Tanggal:</span>
+        <input type="date" id="sheet-date-picker" aria-label="Pilih tanggal lembar kerja">
+      </label>
+      <span id="save-status" class="save-badge" role="status" aria-live="polite">Tersimpan di LocalStorage</span>
+    </div>
+
+    <div class="toolbar-actions">
+      <button type="button" id="btn-add-row" class="btn btn-secondary">+ Baris</button>
+      <label class="btn btn-secondary file-upload-btn" for="import-file-input">
+        Import Excel / CSV
+        <input type="file" id="import-file-input" accept=".xlsx,.xls,.csv" hidden>
+      </label>
+      <button type="button" id="btn-export-xlsx" class="btn btn-primary">Export Excel (.xlsx)</button>
+      <button type="button" id="btn-export-csv" class="btn btn-secondary">Export CSV</button>
+      <button type="button" id="btn-print" class="btn btn-secondary">Print / PDF</button>
+      <button type="button" id="btn-clear" class="btn btn-danger">Reset</button>
+    </div>
+  </header>
+
+  <!-- Kanvas Utama Planner -->
+  <main class="planner-canvas">
+    <!-- Baris Atas: Wishlist & Tanggal 2026 -->
+    <section class="top-grid" aria-label="Wishlist dan Informasi Tanggal">
+      <!-- Kartu Wishlist (Kiri Atas) -->
+      <section class="comic-card wishlist-card" aria-labelledby="wishlist-heading">
+          <div class="wishlist-header">
+            <h2 id="wishlist-heading" class="wishlist-title">WISHLIST</h2>
+            <span class="colon-cell" aria-hidden="true">:</span>
+            <input type="text" id="wishlist-note" class="inline-input wishlist-note-input" placeholder="Catatan wishlist..." aria-label="Catatan Wishlist">
+          </div>
+          <div class="wishlist-columns">
+            <ol class="wishlist-list" start="1">
+              <li><span class="wish-num">1</span><input type="text" class="inline-input wish-input" data-wish="1" aria-label="Wishlist 1"></li>
+              <li><span class="wish-num">2</span><input type="text" class="inline-input wish-input" data-wish="2" aria-label="Wishlist 2"></li>
+              <li><span class="wish-num">3</span><input type="text" class="inline-input wish-input" data-wish="3" aria-label="Wishlist 3"></li>
+              <li><span class="wish-num">4</span><input type="text" class="inline-input wish-input" data-wish="4" aria-label="Wishlist 4"></li>
+              <li><span class="wish-num">5</span><input type="text" class="inline-input wish-input" data-wish="5" aria-label="Wishlist 5"></li>
+            </ol>
+            <ol class="wishlist-list" start="6">
+              <li><span class="wish-num">6</span><input type="text" class="inline-input wish-input" data-wish="6" aria-label="Wishlist 6"></li>
+              <li><span class="wish-num">7</span><input type="text" class="inline-input wish-input" data-wish="7" aria-label="Wishlist 7"></li>
+              <li><span class="wish-num">8</span><input type="text" class="inline-input wish-input" data-wish="8" aria-label="Wishlist 8"></li>
+              <li><span class="wish-num">9</span><input type="text" class="inline-input wish-input" data-wish="9" aria-label="Wishlist 9"></li>
+              <li><span class="wish-num">10</span><input type="text" class="inline-input wish-input" data-wish="10" aria-label="Wishlist 10"></li>
+            </ol>
+          </div>
+      </section>
+
+      <!-- Kartu Tanggal 2026 (Kanan Atas) -->
+      <section class="comic-card date-card" aria-label="Informasi Hari, Tanggal, dan Bulan">
+          <div class="year-strip">
+            <input type="text" id="meta-year" class="year-input" value="2026" maxlength="4" aria-label="Tahun">
+          </div>
+          <div class="date-rows">
+            <div class="date-row">
+              <label for="meta-day" class="date-label">DAY</label>
+              <span class="colon-cell" aria-hidden="true">:</span>
+              <input type="text" id="meta-day" class="inline-input" placeholder="Senin">
+            </div>
+            <div class="date-row">
+              <label for="meta-date" class="date-label">DATE</label>
+              <span class="colon-cell" aria-hidden="true">:</span>
+              <input type="text" id="meta-date" class="inline-input" placeholder="07">
+            </div>
+            <div class="date-row">
+              <label for="meta-month" class="date-label">MONTH</label>
+              <span class="colon-cell" aria-hidden="true">:</span>
+              <input type="text" id="meta-month" class="inline-input" placeholder="Desember">
+            </div>
+          </div>
+      </section>
+    </section>
+
+    <!-- Tabel Utama: PANG'S JOB TODAY IS -->
+    <section class="main-board comic-card" aria-labelledby="job-table-caption">
+      <div class="board-banner">
+        <h1 id="job-table-caption">PANG'S JOB TODAY IS</h1>
+      </div>
+
+      <div tabindex="0" role="region" aria-labelledby="job-table-caption" class="table-wrapper">
+        <!-- Watermark Komik Kecil (di-comment sementara)
+        <div class="watermark" aria-hidden="true">
+          <svg class="paper-plane" viewBox="0 0 180 120">
+            <path d="M10,110 C5,70 40,55 85,55 C135,55 155,78 125,92 C95,105 40,85 55,60 C65,45 95,35 125,22" fill="none" stroke="#5b7ea1" stroke-width="2" stroke-dasharray="5 5"/>
+            <polygon points="118,22 152,8 135,36 128,26" fill="none" stroke="#5b7ea1" stroke-width="2" stroke-linejoin="round"/>
+            <line x1="128" y1="26" x2="152" y2="8" stroke="#5b7ea1" stroke-width="1.5"/>
+          </svg>
+          <div class="watermark-text">
+            <span class="wm-title">KOMIK</span>
+            <span class="wm-title">KECIL</span>
+            <span class="wm-sub">( KARYA : PANG )</span>
+          </div>
+        </div>
+        -->
+
+        <table id="jobs-table">
+          <thead>
+            <tr>
+              <th scope="col" class="col-no">NO</th>
+              <th scope="col" class="col-job">PANG'S JOB</th>
+              <th scope="col" class="col-prog">PROGRES 1</th>
+              <th scope="col" class="col-prog">PROGRES 2</th>
+              <th scope="col" class="col-prog">PROGRES 3</th>
+              <th scope="col" class="col-eval">EVALUASI</th>
+              <th scope="col" class="col-term">TERMINATED</th>
+              <th scope="col" class="col-act no-print">AKSI</th>
+            </tr>
+          </thead>
+          <tbody id="jobs-tbody">
+            <!-- Baris di-generate oleh app.js -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Dialog Konfirmasi Reset -->
+  <dialog id="confirm-reset-dialog" aria-labelledby="reset-dialog-title">
+    <h1 id="reset-dialog-title">Reset Lembar Kerja?</h1>
+    <p>Semua isi tabel dan wishlist untuk tanggal <strong id="reset-date-label">ini</strong> akan dikosongkan. Tindakan ini tidak dapat dibatalkan.</p>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" value="cancel" class="btn btn-secondary" autofocus>Batal</button>
+      <button type="submit" value="confirm" class="btn btn-danger">Ya, Kosongkan</button>
+    </form>
+  </dialog>
+</body>
+</html>
