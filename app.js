@@ -128,7 +128,9 @@
     metaDay.value = state.meta.day;
     metaDate.value = state.meta.date;
     metaMonth.value = state.meta.month;
-    wishlistNote.value = state.wishlistNote;
+    if (wishlistNote) {
+      wishlistNote.value = state.wishlistNote;
+    }
 
     wishInputs.forEach((input, idx) => {
       input.value = state.wishlist[idx] || '';
@@ -251,10 +253,12 @@
     });
   });
 
-  wishlistNote.addEventListener('input', (e) => {
-    state.wishlistNote = e.target.value;
-    scheduleSave();
-  });
+  if (wishlistNote) {
+    wishlistNote.addEventListener('input', (e) => {
+      state.wishlistNote = e.target.value;
+      scheduleSave();
+    });
+  }
 
   wishInputs.forEach((input, idx) => {
     input.addEventListener('input', (e) => {
