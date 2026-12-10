@@ -163,7 +163,7 @@ body {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-start;
-  align-items: end;
+  align-items: stretch;
   gap: 1.25rem;
   margin-bottom: 0.9rem;
   position: relative;
@@ -239,10 +239,161 @@ body {
 /* Date Card */
 .date-card {
   flex: 1 1 260px;
-  max-width: 480px;
+  max-width: 390px;
   display: grid;
   grid-template-columns: 44px 1fr;
   overflow: hidden;
+}
+
+/* Nav Hub Card (Tombol Pindah Halaman Harian / Mingguan / Bulanan) */
+.nav-hub-card {
+  flex: 1.8 1 380px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 0.65rem 0.85rem;
+  gap: 0.55rem;
+  overflow: hidden;
+}
+
+.nav-hub-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.nav-hub-title {
+  font-size: 0.76rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #4b5563;
+}
+
+.period-nav-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.btn-icon {
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1.5px solid var(--border-ink);
+  background: #fff;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 1.5px 1.5px 0 var(--border-ink);
+}
+
+.btn-icon:hover {
+  background: #fef9c3;
+}
+
+.btn-icon:active {
+  transform: translate(1px, 1px);
+  box-shadow: none;
+}
+
+.active-period-badge {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: var(--blue-banner);
+  background: #eff6ff;
+  border: 1.5px solid var(--blue-banner);
+  border-radius: 999px;
+  padding: 0.18rem 0.65rem;
+  white-space: nowrap;
+}
+
+.page-switch-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.55rem;
+}
+
+.page-switch-btn {
+  appearance: none;
+  font: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.1rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: 8px;
+  border: 2px solid var(--border-ink);
+  background: #f9fafb;
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 2px 2px 0 var(--border-ink);
+  transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.12s ease;
+}
+
+.page-switch-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--border-ink);
+  background: #fef9c3;
+}
+
+.page-switch-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--border-ink);
+}
+
+.page-switch-btn.is-active {
+  background: var(--yellow-header);
+}
+
+.page-switch-label {
+  font-family: 'Fredoka', 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.page-switch-sub {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #374151;
+}
+
+.nav-hub-footer {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.progress-summary {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #374151;
+  white-space: nowrap;
+}
+
+.progress-track {
+  flex: 1;
+  height: 8px;
+  background: #e5e7eb;
+  border: 1.5px solid var(--border-ink);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  width: 0%;
+  background: #22c55e;
+  transition: width 0.2s ease;
 }
 
 .year-strip {
