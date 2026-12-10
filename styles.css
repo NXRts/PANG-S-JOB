@@ -731,6 +731,7 @@ thead th:first-child {
 @container (width < 680px) {
   .col-no { width: 44px; min-width: 44px; }
   .col-job { min-width: 175px; }
+  .col-due { min-width: 175px; }
   .col-prog { min-width: 120px; }
   .col-eval { min-width: 140px; }
   .col-term { min-width: 125px; }
@@ -757,17 +758,63 @@ thead th:first-child {
   .top-grid {
     flex-direction: column;
     align-items: stretch;
-    gap: 1rem;
+    gap: 0.85rem;
+  }
+
+  /* Reset flex-basis agar tinggi kartu tidak melar saat flex-direction: column */
+  .date-card,
+  .nav-hub-card {
+    flex: none;
+    width: 100%;
+    max-width: none;
   }
 
   /* Kartu tanggal tampil lebih dulu di HP */
   .date-card {
     order: -1;
-    max-width: none;
   }
 }
 
 @media (max-width: 640px) {
+  .nav-hub-card {
+    padding: 0.65rem 0.75rem;
+    gap: 0.6rem;
+  }
+
+  .nav-hub-top {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.4rem;
+  }
+
+  .period-nav-controls {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .active-period-badge {
+    flex: 1;
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .page-switch-grid {
+    gap: 0.4rem;
+  }
+
+  .page-switch-btn {
+    padding: 0.48rem 0.3rem;
+  }
+
+  .page-switch-label {
+    font-size: 0.88rem;
+  }
+
+  .page-switch-sub {
+    font-size: 0.65rem;
+  }
+
   body {
     padding: 0.6rem;
   }
