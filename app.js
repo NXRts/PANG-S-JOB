@@ -22,6 +22,7 @@
   const wishInputs = Array.from(document.querySelectorAll('.wish-input'));
   const jobsTbody = document.getElementById('jobs-tbody');
   const boardCaption = document.getElementById('job-table-caption');
+  const thDueDate = document.getElementById('th-due-date');
 
   // Nav Hub Elements (Tombol Pindah Halaman + Periode + Progress)
   const pageSwitchButtons = Array.from(document.querySelectorAll('.page-switch-btn'));
@@ -83,14 +84,42 @@
 
     const fmt = (dt) => `${dt.getUTCDate()} ${MONTHS_SHORT_ID[dt.getUTCMonth()]}`;
     const label = `Minggu ${weekNumber} (${fmt(monday)} – ${fmt(sunday)} ${sunday.getUTCFullYear()})`;
-    return { weekKey, weekNumber, label };
+    return { weekKey, weekNumber, label, monday, sunday };
   }
 
   function getMonthInfo(isoDate) {
     const [y, m] = isoDate.split('-').map(Number);
     const monthKey = `${y}-${String(m).padStart(2, '0')}`;
     const label = `${MONTHS_ID[m - 1] || ''} ${y}`;
-    return { monthKey, label };
+    const daysInMonth = new Date(y, m, 0).getDate();
+    return { monthKey, label, daysInMonth };
+  }
+
+  function parsePeriodMeta(isoDate, view) {
+    if (view === 'weekly') {
+      const { monday, sunday } = getISOWeekInfo(isoDate);
+      const d1 = String(monday.getUTCDate()).padStart(2, '0');
+      const d2 = String(sunday.getUTCDate()).padStart(2, '0');
+      const m1 = MONTHS_ID[monday.getUTCMonth()] || '';
+      const m2 = MONTHS_ID[sunday.getUTCMonth()] || '';
+      return {
+        year: String(sunday.getUTCFullYear()),
+        day: 'Senin – Minggu',
+        date: `${d1} – ${d2}`,
+        month: m1 === m2 ? m1 : `${MONTHS_SHORT_ID[monday.getUTCMonth()]} – ${MONTHS_SHORT_ID[sunday.getUTCMonth()]}`
+      };
+    }
+    if (view === 'monthly') {
+      const [y, m] = isoDate.split('-').map(Number);
+      const { daysInMonth } = getMonthInfo(isoDate);
+      return {
+        year: String(y),
+        day: `${daysInMonth} Hari`,
+        date: `01 – ${String(daysInMonth).padStart(2, '0')}`,
+        month: MONTHS_ID[m - 1] || ''
+      };
+    }
+    return parseISODateMeta(isoDate);
   }
 
   function getActiveStorageKey() {
@@ -116,6 +145,7 @@
   function createEmptyRow() {
     return {
       job: '',
+      dueDate: '',
       progres1: '',
       progres2: '',
       progres3: '',
@@ -126,7 +156,7 @@
   }
 
   function createEmptyState(isoDate) {
-    const meta = parseISODateMeta(isoDate);
+    const meta = parsePeriodMeta(isoDate, currentView);
     return {
       meta,
       wishlistNote: '',
@@ -210,6 +240,9 @@
     if (boardCaption) {
       boardCaption.textContent = titles[currentView] || titles.daily;
     }
+    if (thDueDate) {
+      thDueDate.hidden = currentView === 'daily';
+    }
 
     const badges = {
       daily: dailyLabel,
@@ -267,9 +300,49 @@
       thNo.textContent = String(index + 1);
       tr.appendChild(thNo);
 
-      // Kolom teks
+      // Kolom PANG'S JOB
+      const tdJob = document.createElement('td');
+      const jobInput = document.createElement('input');
+      jobInput.type = 'text';
+      jobInput.className = 'cell-input';
+      jobInput.value = row.job || '';
+      jobInput.setAttribute('aria-label', `PANG'S JOB baris ${index + 1}`);
+      jobInput.addEventListener('input', (e) => {
+        state.rows[index].job = e.target.value;
+        updateProgressSummary();
+        scheduleSave();
+      });
+      tdJob.appendChild(jobInput);
+      tr.appendChild(tdJob);
+
+      // Kolom HARI / TANGGAL (khusus mode Mingguan & Bulanan)
+      if (currentView !== 'daily') {
+        const tdDue = document.createElement('td');
+        const dueWrap = document.createElement('div');
+        dueWrap.className = 'cell-due';
+
+        const dayBadge = document.createElement('span');
+        dayBadge.className = 'due-day-badge';
+        dayBadge.textContent = row.dueDate ? (parseISODateMeta(row.dueDate).day || '—') : '—';
+
+        const dueInput = document.createElement('input');
+        dueInput.type = 'date';
+        dueInput.className = 'cell-date-input';
+        dueInput.value = row.dueDate || '';
+        dueInput.setAttribute('aria-label', `Hari dan tanggal target baris ${index + 1}`);
+        dueInput.addEventListener('change', (e) => {
+          state.rows[index].dueDate = e.target.value;
+          dayBadge.textContent = e.target.value ? (parseISODateMeta(e.target.value).day || '—') : '—';
+          scheduleSave();
+        });
+
+        dueWrap.append(dayBadge, dueInput);
+        tdDue.appendChild(dueWrap);
+        tr.appendChild(tdDue);
+      }
+
+      // Kolom teks progres & evaluasi
       const textFields = [
-        { key: 'job', label: "PANG'S JOB" },
         { key: 'progres1', label: 'PROGRES 1' },
         { key: 'progres2', label: 'PROGRES 2' },
         { key: 'progres3', label: 'PROGRES 3' },
@@ -285,7 +358,6 @@
         input.setAttribute('aria-label', `${label} baris ${index + 1}`);
         input.addEventListener('input', (e) => {
           state.rows[index][key] = e.target.value;
-          if (key === 'job') updateProgressSummary();
           scheduleSave();
         });
         td.appendChild(input);
@@ -459,21 +531,25 @@
     }
 
     aoa.push([]);
-    aoa.push(['NO', "PANG'S JOB", 'PROGRES 1', 'PROGRES 2', 'PROGRES 3', 'EVALUASI', 'TERMINATED']);
+    const includeDue = currentView !== 'daily';
+    aoa.push(
+      includeDue
+        ? ['NO', "PANG'S JOB", 'HARI / TANGGAL', 'PROGRES 1', 'PROGRES 2', 'PROGRES 3', 'EVALUASI', 'TERMINATED']
+        : ['NO', "PANG'S JOB", 'PROGRES 1', 'PROGRES 2', 'PROGRES 3', 'EVALUASI', 'TERMINATED']
+    );
 
     state.rows.forEach((row, idx) => {
       const termText = row.terminatedDone
         ? (row.terminatedNote ? `[SELESAI] ${row.terminatedNote}` : '[SELESAI]')
         : row.terminatedNote;
-      aoa.push([
-        idx + 1,
-        row.job,
-        row.progres1,
-        row.progres2,
-        row.progres3,
-        row.evaluasi,
-        termText
-      ]);
+      const dueText = row.dueDate
+        ? `${parseISODateMeta(row.dueDate).day}, ${row.dueDate}`
+        : '';
+      aoa.push(
+        includeDue
+          ? [idx + 1, row.job, dueText, row.progres1, row.progres2, row.progres3, row.evaluasi, termText]
+          : [idx + 1, row.job, row.progres1, row.progres2, row.progres3, row.evaluasi, termText]
+      );
     });
 
     return aoa;

@@ -581,6 +581,7 @@ thead th:last-child {
 
 .col-no { width: 52px; }
 .col-job { min-width: 200px; }
+.col-due { min-width: 195px; }
 .col-prog { min-width: 130px; }
 .col-eval { min-width: 150px; }
 .col-term { min-width: 130px; }
@@ -654,6 +655,45 @@ thead th:first-child {
   align-items: center;
   gap: 0.25rem;
   padding: 0 0.4rem;
+}
+
+.cell-due {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.45rem;
+}
+
+.due-day-badge {
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--blue-banner);
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 5px;
+  padding: 0.15rem 0.4rem;
+  min-width: 54px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.cell-date-input {
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #d1d5db;
+  border-radius: 5px;
+  background: #fff;
+  padding: 0.2rem 0.3rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink);
+  outline: none;
+}
+
+.cell-date-input:focus {
+  border-color: var(--blue-banner);
+  background: #fef9c3;
 }
 
 .term-check {
