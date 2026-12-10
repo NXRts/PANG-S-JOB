@@ -67,7 +67,7 @@
       </section>
       -->
 
-      <!-- Kartu Tanggal 2026 (Kanan Atas) -->
+      <!-- Kartu Tanggal 2026 (Kiri Atas) -->
       <section class="comic-card date-card" aria-label="Informasi Hari, Tanggal, dan Bulan">
           <div class="year-strip">
             <input type="text" id="meta-year" class="year-input" value="2026" maxlength="4" aria-label="Tahun">
@@ -89,6 +89,40 @@
               <input type="text" id="meta-month" class="inline-input" placeholder="Desember">
             </div>
           </div>
+      </section>
+
+      <!-- Kartu Navigasi Halaman Harian / Mingguan / Bulanan (Kanan Atas) -->
+      <section class="comic-card nav-hub-card no-print" aria-label="Navigasi Halaman Planner">
+        <div class="nav-hub-top">
+          <span class="nav-hub-title">PILIH HALAMAN</span>
+          <div class="period-nav-controls">
+            <button type="button" id="btn-prev-period" class="btn-icon" title="Periode sebelumnya" aria-label="Periode sebelumnya">‹</button>
+            <span id="active-period-badge" class="active-period-badge">Kamis, 10 Des 2026</span>
+            <button type="button" id="btn-next-period" class="btn-icon" title="Periode berikutnya" aria-label="Periode berikutnya">›</button>
+          </div>
+        </div>
+
+        <div class="page-switch-grid" role="group" aria-label="Pindah halaman planner">
+          <button type="button" class="page-switch-btn is-active" data-view="daily" aria-pressed="true">
+            <span class="page-switch-label">Harian</span>
+            <span class="page-switch-sub">Job Today</span>
+          </button>
+          <button type="button" class="page-switch-btn" data-view="weekly" aria-pressed="false">
+            <span class="page-switch-label">Mingguan</span>
+            <span class="page-switch-sub">Job This Week</span>
+          </button>
+          <button type="button" class="page-switch-btn" data-view="monthly" aria-pressed="false">
+            <span class="page-switch-label">Bulanan</span>
+            <span class="page-switch-sub">Job This Month</span>
+          </button>
+        </div>
+
+        <div class="nav-hub-footer">
+          <span id="progress-summary" class="progress-summary">0 / 0 Tugas Selesai</span>
+          <div class="progress-track" aria-hidden="true">
+            <div id="progress-fill" class="progress-fill"></div>
+          </div>
+        </div>
       </section>
     </section>
 

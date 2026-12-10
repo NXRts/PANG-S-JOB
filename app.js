@@ -9,6 +9,7 @@
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
   ];
+  const MONTHS_SHORT_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
   // DOM Elements
   const datePicker = document.getElementById('sheet-date-picker');
@@ -20,6 +21,15 @@
   const wishlistNote = document.getElementById('wishlist-note');
   const wishInputs = Array.from(document.querySelectorAll('.wish-input'));
   const jobsTbody = document.getElementById('jobs-tbody');
+  const boardCaption = document.getElementById('job-table-caption');
+
+  // Nav Hub Elements (Tombol Pindah Halaman + Periode + Progress)
+  const pageSwitchButtons = Array.from(document.querySelectorAll('.page-switch-btn'));
+  const btnPrevPeriod = document.getElementById('btn-prev-period');
+  const btnNextPeriod = document.getElementById('btn-next-period');
+  const activePeriodBadge = document.getElementById('active-period-badge');
+  const progressSummary = document.getElementById('progress-summary');
+  const progressFill = document.getElementById('progress-fill');
 
   const btnAddRow = document.getElementById('btn-add-row');
   const importInput = document.getElementById('import-file-input');
@@ -32,6 +42,7 @@
   const resetDateLabel = document.getElementById('reset-date-label');
 
   let currentDateKey = getTodayLocalISO();
+  let currentView = 'daily'; // 'daily' | 'weekly' | 'monthly'
   let state = createEmptyState(currentDateKey);
   let saveTimer = null;
 
@@ -52,6 +63,54 @@
       date: String(d).padStart(2, '0'),
       month: MONTHS_ID[m - 1] || ''
     };
+  }
+
+  function getISOWeekInfo(isoDate) {
+    const [y, m, d] = isoDate.split('-').map(Number);
+    const date = new Date(Date.UTC(y, m - 1, d));
+    const dayNum = date.getUTCDay() || 7;
+    date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+    const isoYear = date.getUTCFullYear();
+    const yearStart = new Date(Date.UTC(isoYear, 0, 1));
+    const weekNumber = Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+    const weekKey = `${isoYear}-W${String(weekNumber).padStart(2, '0')}`;
+
+    // Hitung rentang Senin - Minggu
+    const monday = new Date(Date.UTC(y, m - 1, d));
+    monday.setUTCDate(monday.getUTCDate() - ((monday.getUTCDay() || 7) - 1));
+    const sunday = new Date(monday);
+    sunday.setUTCDate(sunday.getUTCDate() + 6);
+
+    const fmt = (dt) => `${dt.getUTCDate()} ${MONTHS_SHORT_ID[dt.getUTCMonth()]}`;
+    const label = `Minggu ${weekNumber} (${fmt(monday)} – ${fmt(sunday)} ${sunday.getUTCFullYear()})`;
+    return { weekKey, weekNumber, label };
+  }
+
+  function getMonthInfo(isoDate) {
+    const [y, m] = isoDate.split('-').map(Number);
+    const monthKey = `${y}-${String(m).padStart(2, '0')}`;
+    const label = `${MONTHS_ID[m - 1] || ''} ${y}`;
+    return { monthKey, label };
+  }
+
+  function getActiveStorageKey() {
+    if (currentView === 'weekly') {
+      return `week::${getISOWeekInfo(currentDateKey).weekKey}`;
+    }
+    if (currentView === 'monthly') {
+      return `month::${getMonthInfo(currentDateKey).monthKey}`;
+    }
+    return currentDateKey;
+  }
+
+  function getActiveExportSlug() {
+    if (currentView === 'weekly') {
+      return getISOWeekInfo(currentDateKey).weekKey;
+    }
+    if (currentView === 'monthly') {
+      return getMonthInfo(currentDateKey).monthKey;
+    }
+    return currentDateKey;
   }
 
   function createEmptyRow() {
@@ -78,8 +137,9 @@
 
   function loadState(isoDate) {
     currentDateKey = isoDate;
+    const storageKey = getActiveStorageKey();
     try {
-      const raw = localStorage.getItem(STORAGE_PREFIX + isoDate);
+      const raw = localStorage.getItem(STORAGE_PREFIX + storageKey);
       if (raw) {
         const parsed = JSON.parse(raw);
         const base = createEmptyState(isoDate);
@@ -102,7 +162,7 @@
 
   function persistState() {
     try {
-      localStorage.setItem(STORAGE_PREFIX + currentDateKey, JSON.stringify(state));
+      localStorage.setItem(STORAGE_PREFIX + getActiveStorageKey(), JSON.stringify(state));
       setSaveBadge('Tersimpan di LocalStorage', false);
     } catch {
       setSaveBadge('Gagal menyimpan (penyimpanan penuh)', true);
@@ -122,6 +182,58 @@
     saveStatus.style.borderColor = isError ? '#991b1b' : '#166534';
   }
 
+  function updateProgressSummary() {
+    const filledRows = state.rows.filter((r) => r.job.trim() !== '' || r.terminatedDone);
+    const total = filledRows.length;
+    const done = filledRows.filter((r) => r.terminatedDone).length;
+    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+
+    if (progressSummary) {
+      progressSummary.textContent = `${done} / ${total} Tugas Selesai`;
+    }
+    if (progressFill) {
+      progressFill.style.width = `${pct}%`;
+    }
+  }
+
+  function updateViewHeader() {
+    const weekInfo = getISOWeekInfo(currentDateKey);
+    const monthInfo = getMonthInfo(currentDateKey);
+    const meta = parseISODateMeta(currentDateKey);
+    const dailyLabel = `${meta.day}, ${Number(meta.date)} ${MONTHS_SHORT_ID[Number(currentDateKey.split('-')[1]) - 1]} ${meta.year}`;
+
+    const titles = {
+      daily: "PANG'S JOB TODAY IS",
+      weekly: `PANG'S JOB THIS WEEK — ${weekInfo.label.toUpperCase()}`,
+      monthly: `PANG'S JOB THIS MONTH — ${monthInfo.label.toUpperCase()}`
+    };
+    if (boardCaption) {
+      boardCaption.textContent = titles[currentView] || titles.daily;
+    }
+
+    const badges = {
+      daily: dailyLabel,
+      weekly: weekInfo.label,
+      monthly: monthInfo.label
+    };
+    if (activePeriodBadge) {
+      activePeriodBadge.textContent = badges[currentView] || dailyLabel;
+    }
+
+    const pageTitles = {
+      daily: "PANG'S JOB TODAY IS — Daily Planner",
+      weekly: "PANG'S JOB THIS WEEK — Weekly Planner",
+      monthly: "PANG'S JOB THIS MONTH — Monthly Planner"
+    };
+    document.title = pageTitles[currentView] || pageTitles.daily;
+
+    pageSwitchButtons.forEach((btn) => {
+      const active = btn.dataset.view === currentView;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', String(active));
+    });
+  }
+
   function renderAll() {
     datePicker.value = currentDateKey;
     metaYear.value = state.meta.year;
@@ -136,7 +248,9 @@
       input.value = state.wishlist[idx] || '';
     });
 
+    updateViewHeader();
     renderRows();
+    updateProgressSummary();
   }
 
   function renderRows() {
@@ -171,6 +285,7 @@
         input.setAttribute('aria-label', `${label} baris ${index + 1}`);
         input.addEventListener('input', (e) => {
           state.rows[index][key] = e.target.value;
+          if (key === 'job') updateProgressSummary();
           scheduleSave();
         });
         td.appendChild(input);
@@ -191,6 +306,7 @@
       chk.addEventListener('change', (e) => {
         state.rows[index].terminatedDone = e.target.checked;
         tr.classList.toggle('row-is-terminated', e.target.checked);
+        updateProgressSummary();
         scheduleSave();
       });
 
@@ -225,6 +341,7 @@
           state.rows.splice(index, 1);
         }
         renderRows();
+        updateProgressSummary();
         scheduleSave();
       });
       tdAct.appendChild(delBtn);
@@ -277,9 +394,44 @@
     window.print();
   });
 
+  // Navigasi Halaman (Harian / Mingguan / Bulanan) & Periode (‹ / ›)
+  pageSwitchButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextView = btn.dataset.view;
+      if (!nextView || nextView === currentView) return;
+      persistState();
+      currentView = nextView;
+      loadState(currentDateKey);
+    });
+  });
+
+  function shiftPeriod(delta) {
+    const [y, m, d] = currentDateKey.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    if (currentView === 'weekly') {
+      dt.setDate(dt.getDate() + delta * 7);
+    } else if (currentView === 'monthly') {
+      dt.setMonth(dt.getMonth() + delta);
+    } else {
+      dt.setDate(dt.getDate() + delta);
+    }
+    const nextY = dt.getFullYear();
+    const nextM = String(dt.getMonth() + 1).padStart(2, '0');
+    const nextD = String(dt.getDate()).padStart(2, '0');
+    persistState();
+    loadState(`${nextY}-${nextM}-${nextD}`);
+  }
+
+  if (btnPrevPeriod) {
+    btnPrevPeriod.addEventListener('click', () => shiftPeriod(-1));
+  }
+  if (btnNextPeriod) {
+    btnNextPeriod.addEventListener('click', () => shiftPeriod(1));
+  }
+
   // Reset Dialog (Native <dialog>)
   btnClear.addEventListener('click', () => {
-    resetDateLabel.textContent = currentDateKey;
+    resetDateLabel.textContent = getActiveExportSlug();
     resetDialog.showModal();
   });
 
@@ -344,7 +496,7 @@
       { wch: 20 }
     ];
     XLSX.utils.book_append_sheet(wb, ws, 'Pangs Job');
-    XLSX.writeFile(wb, `pangs-job-${currentDateKey}.xlsx`);
+    XLSX.writeFile(wb, `pangs-job-${getActiveExportSlug()}.xlsx`);
   });
 
   function escapeCsvCell(val) {
@@ -362,7 +514,7 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `pangs-job-${currentDateKey}.csv`;
+    a.download = `pangs-job-${getActiveExportSlug()}.csv`;
     document.body.appendChild(a);
     a.click();
     a.remove();
