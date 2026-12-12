@@ -930,9 +930,13 @@ dialog p {
 }
 
 /* === Monthly Habit / Job Tracker Grid (Bulanan) === */
-body.is-monthly-view .toolbar,
 body.is-monthly-view .planner-canvas {
   max-width: 1520px;
+}
+
+body.is-monthly-view .top-grid {
+  max-width: 1180px;
+  margin-inline: auto;
 }
 
 .monthly-tracker-wrapper {
