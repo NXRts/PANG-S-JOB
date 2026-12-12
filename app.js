@@ -5,6 +5,7 @@
   const DEFAULT_ROW_COUNT = 10;
 
   const DAYS_ID = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+  const DAYS_SHORT_ID = ['MIN', 'SEN', 'SEL', 'RAB', 'KAM', 'JUM', 'SAB'];
   const MONTHS_ID = [
     'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
     'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
@@ -23,6 +24,9 @@
   const jobsTbody = document.getElementById('jobs-tbody');
   const boardCaption = document.getElementById('job-table-caption');
   const thDueDate = document.getElementById('th-due-date');
+  const standardTableWrapper = document.getElementById('standard-table-wrapper');
+  const monthlyTrackerWrapper = document.getElementById('monthly-tracker-wrapper');
+  const monthlyTrackerContainer = document.getElementById('monthly-tracker-container');
 
   // Nav Hub Elements (Tombol Pindah Halaman + Periode + Progress)
   const pageSwitchButtons = Array.from(document.querySelectorAll('.page-switch-btn'));
@@ -151,7 +155,8 @@
       progres3: '',
       evaluasi: '',
       terminatedDone: false,
-      terminatedNote: ''
+      terminatedNote: '',
+      days: {}
     };
   }
 
@@ -174,11 +179,11 @@
         const parsed = JSON.parse(raw);
         const base = createEmptyState(isoDate);
         state = {
-          meta: { ...base.meta, ...(parsed.meta || {}) },
+          meta: currentView === 'daily' ? { ...base.meta, ...(parsed.meta || {}) } : base.meta,
           wishlistNote: parsed.wishlistNote || '',
           wishlist: Array.from({ length: 10 }, (_, i) => (parsed.wishlist && parsed.wishlist[i]) || ''),
           rows: Array.isArray(parsed.rows) && parsed.rows.length > 0
-            ? parsed.rows.map((r) => ({ ...createEmptyRow(), ...r }))
+            ? parsed.rows.map((r) => ({ ...createEmptyRow(), ...r, days: r.days && typeof r.days === 'object' ? r.days : {} }))
             : base.rows
         };
       } else {
@@ -213,6 +218,28 @@
   }
 
   function updateProgressSummary() {
+    if (currentView === 'monthly') {
+      const { daysInMonth } = getMonthInfo(currentDateKey);
+      const activeRows = state.rows.filter(
+        (r) => r.job.trim() !== '' || Object.values(r.days || {}).some(Boolean)
+      );
+      const totalChecksPossible = activeRows.length * daysInMonth;
+      let doneChecks = 0;
+      activeRows.forEach((r) => {
+        for (let d = 1; d <= daysInMonth; d++) {
+          if (r.days && r.days[d]) doneChecks++;
+        }
+      });
+      const pct = totalChecksPossible > 0 ? Math.round((doneChecks / totalChecksPossible) * 100) : 0;
+      if (progressSummary) {
+        progressSummary.textContent = `${doneChecks} / ${totalChecksPossible} Ceklis (${pct}%)`;
+      }
+      if (progressFill) {
+        progressFill.style.width = `${pct}%`;
+      }
+      return;
+    }
+
     const filledRows = state.rows.filter((r) => r.job.trim() !== '' || r.terminatedDone);
     const total = filledRows.length;
     const done = filledRows.filter((r) => r.terminatedDone).length;
@@ -224,6 +251,287 @@
     if (progressFill) {
       progressFill.style.width = `${pct}%`;
     }
+  }
+
+  function updateMonthlyChartAndTotals() {
+    if (currentView !== 'monthly' || !monthlyTrackerContainer) return;
+    const { daysInMonth } = getMonthInfo(currentDateKey);
+    const activeRows = state.rows.filter(
+      (r) => r.job.trim() !== '' || Object.values(r.days || {}).some(Boolean)
+    );
+    const denom = Math.max(activeRows.length, state.rows.length > 0 ? 1 : 0);
+
+    const perfCountEl = monthlyTrackerContainer.querySelector('.mt-perf-count');
+    if (perfCountEl) {
+      perfCountEl.textContent = `${activeRows.length} Total Target`;
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      let dayDone = 0;
+      state.rows.forEach((r) => {
+        if (r.days && r.days[d]) dayDone++;
+      });
+      const barPct = activeRows.length > 0
+        ? Math.min(100, Math.round((dayDone / activeRows.length) * 100))
+        : (denom > 0 && dayDone > 0 ? 100 : 0);
+      const fillEl = monthlyTrackerContainer.querySelector(`.perf-bar-fill[data-day="${d}"]`);
+      if (fillEl) {
+        fillEl.style.height = `${barPct}%`;
+        fillEl.classList.toggle('is-complete', activeRows.length > 0 && dayDone >= activeRows.length);
+      }
+    }
+
+    state.rows.forEach((row, idx) => {
+      let rowDone = 0;
+      for (let d = 1; d <= daysInMonth; d++) {
+        if (row.days && row.days[d]) rowDone++;
+      }
+      const totalCell = monthlyTrackerContainer.querySelector(`.mt-total-cell[data-row="${idx}"]`);
+      if (totalCell) {
+        totalCell.textContent = `${rowDone}/${daysInMonth}`;
+        totalCell.classList.toggle('is-nonzero', rowDone > 0);
+      }
+    });
+
+    updateProgressSummary();
+  }
+
+  function renderMonthlyTracker() {
+    if (!monthlyTrackerContainer) return;
+    monthlyTrackerContainer.innerHTML = '';
+
+    const [y, m] = currentDateKey.split('-').map(Number);
+    const { daysInMonth } = getMonthInfo(currentDateKey);
+    const monthNameUpper = (MONTHS_ID[m - 1] || '').toUpperCase();
+    const todayISO = getTodayLocalISO();
+    const [todayY, todayM, todayD] = todayISO.split('-').map(Number);
+    const isCurrentMonth = y === todayY && m === todayM;
+
+    const table = document.createElement('table');
+    table.className = 'monthly-tracker-table';
+
+    // Colgroup
+    const colgroup = document.createElement('colgroup');
+    const cNo = document.createElement('col'); cNo.className = 'mt-col-no';
+    const cJob = document.createElement('col'); cJob.className = 'mt-col-job';
+    colgroup.append(cNo, cJob);
+    for (let d = 1; d <= daysInMonth; d++) {
+      const cDay = document.createElement('col');
+      cDay.className = 'mt-col-day';
+      colgroup.appendChild(cDay);
+    }
+    const cTot = document.createElement('col'); cTot.className = 'mt-col-total';
+    const cAct = document.createElement('col'); cAct.className = 'mt-col-act no-print';
+    colgroup.append(cTot, cAct);
+    table.appendChild(colgroup);
+
+    const thead = document.createElement('thead');
+
+    // Row 1: Performance Chart
+    const trPerf = document.createElement('tr');
+    trPerf.className = 'mt-perf-row';
+    const thPerfTitle = document.createElement('th');
+    thPerfTitle.colSpan = 2;
+    thPerfTitle.className = 'mt-perf-title-cell';
+    const eyebrow = document.createElement('span');
+    eyebrow.className = 'mt-perf-eyebrow';
+    eyebrow.textContent = 'PERFORMANCE CHART';
+    const countSpan = document.createElement('span');
+    countSpan.className = 'mt-perf-count';
+    countSpan.textContent = '0 Total Target';
+    thPerfTitle.append(eyebrow, countSpan);
+    trPerf.appendChild(thPerfTitle);
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dt = new Date(y, m - 1, d);
+      const dow = dt.getDay();
+      const isWeekend = dow === 0 || dow === 6;
+      const isToday = isCurrentMonth && d === todayD;
+
+      const tdPerf = document.createElement('td');
+      tdPerf.className = 'mt-perf-cell'
+        + (isWeekend ? ' mt-is-weekend' : '')
+        + (isToday ? ' mt-is-today' : '');
+
+      const track = document.createElement('div');
+      track.className = 'perf-bar-track';
+      const fill = document.createElement('div');
+      fill.className = 'perf-bar-fill';
+      fill.dataset.day = String(d);
+      track.appendChild(fill);
+      tdPerf.appendChild(track);
+      trPerf.appendChild(tdPerf);
+    }
+    const thPerfEnd = document.createElement('th');
+    thPerfEnd.colSpan = 2;
+    thPerfEnd.className = 'no-print';
+    thPerfEnd.style.background = '#f8fafc';
+    trPerf.appendChild(thPerfEnd);
+    thead.appendChild(trPerf);
+
+    // Row 2: Month Banner + Date Numbers (1..daysInMonth)
+    const trDates = document.createElement('tr');
+    trDates.className = 'mt-date-row';
+    const thMonth = document.createElement('th');
+    thMonth.colSpan = 2;
+    thMonth.className = 'mt-month-banner-cell';
+    thMonth.textContent = `${monthNameUpper} ${y}`;
+    trDates.appendChild(thMonth);
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dt = new Date(y, m - 1, d);
+      const dow = dt.getDay();
+      const isWeekend = dow === 0 || dow === 6;
+      const isToday = isCurrentMonth && d === todayD;
+
+      const thD = document.createElement('th');
+      thD.scope = 'col';
+      thD.textContent = String(d);
+      if (isWeekend) thD.classList.add('mt-is-weekend');
+      if (isToday) thD.classList.add('mt-is-today');
+      trDates.appendChild(thD);
+    }
+
+    const thTotal = document.createElement('th');
+    thTotal.rowSpan = 2;
+    thTotal.scope = 'col';
+    thTotal.textContent = 'TOTAL';
+    const thAct = document.createElement('th');
+    thAct.rowSpan = 2;
+    thAct.scope = 'col';
+    thAct.className = 'no-print';
+    thAct.textContent = 'AKSI';
+    trDates.append(thTotal, thAct);
+    thead.appendChild(trDates);
+
+    // Row 3: Day Names (SEN, SEL, ...)
+    const trDays = document.createElement('tr');
+    trDays.className = 'mt-day-row';
+    const thNoHead = document.createElement('th');
+    thNoHead.scope = 'col';
+    thNoHead.className = 'mt-sticky-no';
+    thNoHead.textContent = 'NO';
+    const thJobHead = document.createElement('th');
+    thJobHead.scope = 'col';
+    thJobHead.className = 'mt-sticky-job';
+    thJobHead.textContent = "PANG'S JOB / HABIT";
+    trDays.append(thNoHead, thJobHead);
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dt = new Date(y, m - 1, d);
+      const dow = dt.getDay();
+      const isWeekend = dow === 0 || dow === 6;
+      const isToday = isCurrentMonth && d === todayD;
+
+      const thDow = document.createElement('th');
+      thDow.scope = 'col';
+      thDow.textContent = DAYS_SHORT_ID[dow] || '';
+      if (isWeekend) thDow.classList.add('mt-is-weekend');
+      if (isToday) thDow.classList.add('mt-is-today');
+      trDays.appendChild(thDow);
+    }
+    thead.appendChild(trDays);
+    table.appendChild(thead);
+
+    // Body rows
+    const tbody = document.createElement('tbody');
+    state.rows.forEach((row, idx) => {
+      if (!row.days || typeof row.days !== 'object') {
+        row.days = {};
+      }
+      const tr = document.createElement('tr');
+      tr.className = 'mt-job-row';
+
+      const tdNo = document.createElement('th');
+      tdNo.scope = 'row';
+      tdNo.className = 'mt-sticky-no mt-no-cell';
+      tdNo.textContent = String(idx + 1);
+      tr.appendChild(tdNo);
+
+      const tdJob = document.createElement('td');
+      tdJob.className = 'mt-sticky-job';
+      const jobInput = document.createElement('input');
+      jobInput.type = 'text';
+      jobInput.className = 'mt-job-input';
+      jobInput.value = row.job || '';
+      jobInput.placeholder = `Target / habit ${idx + 1}...`;
+      jobInput.setAttribute('aria-label', `Target bulanan baris ${idx + 1}`);
+      jobInput.addEventListener('input', (e) => {
+        state.rows[idx].job = e.target.value;
+        updateMonthlyChartAndTotals();
+        scheduleSave();
+      });
+      tdJob.appendChild(jobInput);
+      tr.appendChild(tdJob);
+
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dt = new Date(y, m - 1, d);
+        const dow = dt.getDay();
+        const isWeekend = dow === 0 || dow === 6;
+        const isToday = isCurrentMonth && d === todayD;
+
+        const tdCheck = document.createElement('td');
+        tdCheck.className = 'mt-check-cell'
+          + (isWeekend ? ' mt-is-weekend' : '')
+          + (isToday ? ' mt-is-today' : '');
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isChecked = Boolean(row.days[d]);
+        btn.className = 'habit-check-btn' + (isChecked ? ' is-checked' : '');
+        btn.setAttribute('aria-pressed', String(isChecked));
+        btn.setAttribute('aria-label', `${row.job || `Baris ${idx + 1}`} tanggal ${d}`);
+        btn.textContent = isChecked ? '✓' : '';
+        btn.addEventListener('click', () => {
+          const nextVal = !Boolean(state.rows[idx].days[d]);
+          if (nextVal) {
+            state.rows[idx].days[d] = true;
+          } else {
+            delete state.rows[idx].days[d];
+          }
+          btn.classList.toggle('is-checked', nextVal);
+          btn.setAttribute('aria-pressed', String(nextVal));
+          btn.textContent = nextVal ? '✓' : '';
+          updateMonthlyChartAndTotals();
+          scheduleSave();
+        });
+
+        tdCheck.appendChild(btn);
+        tr.appendChild(tdCheck);
+      }
+
+      const tdTotal = document.createElement('td');
+      tdTotal.className = 'mt-total-cell';
+      tdTotal.dataset.row = String(idx);
+      tdTotal.textContent = `0/${daysInMonth}`;
+      tr.appendChild(tdTotal);
+
+      const tdAct = document.createElement('td');
+      tdAct.className = 'mt-act-cell no-print';
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'btn-del-row';
+      delBtn.textContent = '×';
+      delBtn.title = `Hapus baris ${idx + 1}`;
+      delBtn.setAttribute('aria-label', `Hapus baris ${idx + 1}`);
+      delBtn.addEventListener('click', () => {
+        if (state.rows.length <= 1) {
+          state.rows[0] = createEmptyRow();
+        } else {
+          state.rows.splice(idx, 1);
+        }
+        renderMonthlyTracker();
+        scheduleSave();
+      });
+      tdAct.appendChild(delBtn);
+      tr.appendChild(tdAct);
+
+      tbody.appendChild(tr);
+    });
+
+    table.appendChild(tbody);
+    monthlyTrackerContainer.appendChild(table);
+    updateMonthlyChartAndTotals();
   }
 
   function updateViewHeader() {
@@ -243,6 +551,13 @@
     if (thDueDate) {
       thDueDate.hidden = currentView === 'daily';
     }
+    if (standardTableWrapper) {
+      standardTableWrapper.hidden = currentView === 'monthly';
+    }
+    if (monthlyTrackerWrapper) {
+      monthlyTrackerWrapper.hidden = currentView !== 'monthly';
+    }
+    document.body.classList.toggle('is-monthly-view', currentView === 'monthly');
 
     const badges = {
       daily: dailyLabel,
@@ -282,8 +597,12 @@
     });
 
     updateViewHeader();
-    renderRows();
-    updateProgressSummary();
+    if (currentView === 'monthly') {
+      renderMonthlyTracker();
+    } else {
+      renderRows();
+      updateProgressSummary();
+    }
   }
 
   function renderRows() {
@@ -458,7 +777,11 @@
 
   btnAddRow.addEventListener('click', () => {
     state.rows.push(createEmptyRow());
-    renderRows();
+    if (currentView === 'monthly') {
+      renderMonthlyTracker();
+    } else {
+      renderRows();
+    }
     scheduleSave();
   });
 
@@ -519,6 +842,27 @@
 
   // === EXPORT KE SPREADSHEET (.xlsx & .csv) ===
   function buildSheetMatrix() {
+    if (currentView === 'monthly') {
+      const { label, daysInMonth } = getMonthInfo(currentDateKey);
+      const dayHeaders = Array.from({ length: daysInMonth }, (_, i) => String(i + 1));
+      const aoa = [
+        [`PANG'S MONTHLY TRACKER — ${label.toUpperCase()}`],
+        ['YEAR', state.meta.year, 'DAY', state.meta.day, 'DATE', state.meta.date, 'MONTH', state.meta.month],
+        [],
+        ['NO', "PANG'S JOB / HABIT", ...dayHeaders, 'TOTAL']
+      ];
+      state.rows.forEach((row, idx) => {
+        let count = 0;
+        const marks = dayHeaders.map((d) => {
+          const done = Boolean(row.days && row.days[Number(d)]);
+          if (done) count++;
+          return done ? '✓' : '';
+        });
+        aoa.push([idx + 1, row.job, ...marks, `${count}/${daysInMonth}`]);
+      });
+      return aoa;
+    }
+
     const aoa = [
       ["PANG'S JOB TODAY IS", '', '', '', '', '', ''],
       ['YEAR', state.meta.year, 'DAY', state.meta.day, 'DATE', state.meta.date, 'MONTH', state.meta.month],

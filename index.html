@@ -132,7 +132,7 @@
         <h1 id="job-table-caption">PANG'S JOB TODAY IS</h1>
       </div>
 
-      <div tabindex="0" role="region" aria-labelledby="job-table-caption" class="table-wrapper">
+      <div tabindex="0" role="region" aria-labelledby="job-table-caption" class="table-wrapper" id="standard-table-wrapper">
         <!-- Watermark Komik Kecil (di-comment sementara)
         <div class="watermark" aria-hidden="true">
           <svg class="paper-plane" viewBox="0 0 180 120">
@@ -166,6 +166,11 @@
             <!-- Baris di-generate oleh app.js -->
           </tbody>
         </table>
+      </div>
+
+      <!-- Tampilan Khusus Bulanan: Habit / Job Tracker Grid 1-31 -->
+      <div tabindex="0" role="region" aria-labelledby="job-table-caption" class="table-wrapper monthly-tracker-wrapper" id="monthly-tracker-wrapper" hidden>
+        <div id="monthly-tracker-container"></div>
       </div>
     </section>
   </main>
