@@ -27,6 +27,16 @@
   const standardTableWrapper = document.getElementById('standard-table-wrapper');
   const monthlyTrackerWrapper = document.getElementById('monthly-tracker-wrapper');
   const monthlyTrackerContainer = document.getElementById('monthly-tracker-container');
+  const topGrid = document.querySelector('.top-grid');
+  const mainBoard = document.querySelector('.main-board');
+  const calendarViewSection = document.getElementById('calendar-view-section');
+  const calMonthPill = document.getElementById('cal-month-pill');
+  const calGridBody = document.getElementById('cal-grid-body');
+  const calPrevMonth = document.getElementById('cal-prev-month');
+  const calNextMonth = document.getElementById('cal-next-month');
+  const calWishInputs = Array.from(document.querySelectorAll('.cal-wish-input'));
+  const calReminderInputs = Array.from(document.querySelectorAll('.cal-reminder-input'));
+  const calNavTabs = Array.from(document.querySelectorAll('.cal-nav-tab'));
 
   // Nav Hub Elements (Tombol Pindah Halaman + Periode + Progress)
   const pageSwitchButtons = Array.from(document.querySelectorAll('.page-switch-btn'));
@@ -133,6 +143,9 @@
     if (currentView === 'monthly') {
       return `month::${getMonthInfo(currentDateKey).monthKey}`;
     }
+    if (currentView === 'calendar') {
+      return `cal::${getMonthInfo(currentDateKey).monthKey}`;
+    }
     return currentDateKey;
   }
 
@@ -142,6 +155,9 @@
     }
     if (currentView === 'monthly') {
       return getMonthInfo(currentDateKey).monthKey;
+    }
+    if (currentView === 'calendar') {
+      return `kalender-${getMonthInfo(currentDateKey).monthKey}`;
     }
     return currentDateKey;
   }
@@ -166,6 +182,8 @@
       meta,
       wishlistNote: '',
       wishlist: Array(10).fill(''),
+      reminders: Array(7).fill(''),
+      calDays: {},
       rows: Array.from({ length: DEFAULT_ROW_COUNT }, createEmptyRow)
     };
   }
@@ -182,6 +200,8 @@
           meta: currentView === 'daily' ? { ...base.meta, ...(parsed.meta || {}) } : base.meta,
           wishlistNote: parsed.wishlistNote || '',
           wishlist: Array.from({ length: 10 }, (_, i) => (parsed.wishlist && parsed.wishlist[i]) || ''),
+          reminders: Array.from({ length: 7 }, (_, i) => (parsed.reminders && parsed.reminders[i]) || ''),
+          calDays: parsed.calDays && typeof parsed.calDays === 'object' ? parsed.calDays : {},
           rows: Array.isArray(parsed.rows) && parsed.rows.length > 0
             ? parsed.rows.map((r) => ({ ...createEmptyRow(), ...r, days: r.days && typeof r.days === 'object' ? r.days : {} }))
             : base.rows
@@ -543,7 +563,8 @@
     const titles = {
       daily: "PANG'S JOB TODAY IS",
       weekly: `PANG'S JOB THIS WEEK — ${weekInfo.label.toUpperCase()}`,
-      monthly: `PANG'S JOB THIS MONTH — ${monthInfo.label.toUpperCase()}`
+      monthly: `PANG'S JOB THIS MONTH — ${monthInfo.label.toUpperCase()}`,
+      calendar: `PERGERAKAN HARIAN DALAM BULANAN — ${monthInfo.label.toUpperCase()}`
     };
     if (boardCaption) {
       boardCaption.textContent = titles[currentView] || titles.daily;
@@ -557,12 +578,28 @@
     if (monthlyTrackerWrapper) {
       monthlyTrackerWrapper.hidden = currentView !== 'monthly';
     }
+    if (topGrid) {
+      topGrid.hidden = currentView === 'calendar';
+    }
+    if (mainBoard) {
+      mainBoard.hidden = currentView === 'calendar';
+    }
+    if (calendarViewSection) {
+      calendarViewSection.hidden = currentView !== 'calendar';
+    }
+    if (btnAddRow) {
+      btnAddRow.hidden = currentView === 'calendar';
+    }
+    if (calMonthPill) {
+      calMonthPill.textContent = monthInfo.label;
+    }
     document.body.classList.toggle('is-monthly-view', currentView === 'monthly');
 
     const badges = {
       daily: dailyLabel,
       weekly: weekInfo.label,
-      monthly: monthInfo.label
+      monthly: monthInfo.label,
+      calendar: monthInfo.label
     };
     if (activePeriodBadge) {
       activePeriodBadge.textContent = badges[currentView] || dailyLabel;
@@ -571,7 +608,8 @@
     const pageTitles = {
       daily: "PANG'S JOB TODAY IS — Daily Planner",
       weekly: "PANG'S JOB THIS WEEK — Weekly Planner",
-      monthly: "PANG'S JOB THIS MONTH — Monthly Planner"
+      monthly: "PANG'S JOB THIS MONTH — Monthly Planner",
+      calendar: "PERGERAKAN HARIAN DALAM BULANAN — Kalender"
     };
     document.title = pageTitles[currentView] || pageTitles.daily;
 
@@ -579,6 +617,100 @@
       const active = btn.dataset.view === currentView;
       btn.classList.toggle('is-active', active);
       btn.setAttribute('aria-pressed', String(active));
+    });
+
+    calNavTabs.forEach((btn) => {
+      const active = btn.dataset.view === currentView;
+      btn.classList.toggle('is-active', active);
+      if (active) {
+        btn.setAttribute('aria-current', 'page');
+      } else {
+        btn.removeAttribute('aria-current');
+      }
+    });
+  }
+
+  function renderCalendarView() {
+    if (!calGridBody) return;
+    const [y, m] = currentDateKey.split('-').map(Number);
+    const { daysInMonth } = getMonthInfo(currentDateKey);
+    const firstWeekdayOffset = (new Date(y, m - 1, 1).getDay() + 6) % 7; // Senin = 0 .. Ahad = 6
+    const totalCells = Math.ceil((firstWeekdayOffset + daysInMonth) / 7) * 7;
+
+    const todayISO = getTodayLocalISO();
+    const [ty, tm, td] = todayISO.split('-').map(Number);
+
+    calGridBody.innerHTML = '';
+
+    for (let cellIdx = 0; cellIdx < totalCells; cellIdx++) {
+      const dayNum = cellIdx - firstWeekdayOffset + 1;
+      const cell = document.createElement('div');
+      cell.className = 'cal-day-cell';
+
+      if (dayNum < 1 || dayNum > daysInMonth) {
+        cell.classList.add('is-empty');
+        calGridBody.appendChild(cell);
+        continue;
+      }
+
+      if (y === ty && m === tm && dayNum === td) {
+        cell.classList.add('is-today');
+      }
+
+      const dayKey = String(dayNum);
+      if (!state.calDays[dayKey]) {
+        state.calDays[dayKey] = { checked: false, lines: ['', '', ''] };
+      }
+      const dayData = state.calDays[dayKey];
+      if (!Array.isArray(dayData.lines)) {
+        dayData.lines = ['', '', ''];
+      }
+
+      const topBar = document.createElement('div');
+      topBar.className = 'cal-day-top';
+
+      const numSpan = document.createElement('span');
+      numSpan.className = 'cal-day-num';
+      numSpan.textContent = dayKey;
+
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.className = 'cal-day-check';
+      chk.checked = Boolean(dayData.checked);
+      chk.setAttribute('aria-label', `Tandai tanggal ${dayNum}`);
+      chk.addEventListener('change', (e) => {
+        state.calDays[dayKey].checked = e.target.checked;
+        scheduleSave();
+      });
+
+      topBar.append(numSpan, chk);
+      cell.appendChild(topBar);
+
+      const linesWrap = document.createElement('div');
+      linesWrap.className = 'cal-day-lines';
+      for (let lineIdx = 0; lineIdx < 3; lineIdx++) {
+        const lineInput = document.createElement('input');
+        lineInput.type = 'text';
+        lineInput.className = 'cal-day-line';
+        lineInput.value = dayData.lines[lineIdx] || '';
+        lineInput.setAttribute('aria-label', `Catatan tanggal ${dayNum} baris ${lineIdx + 1}`);
+        lineInput.addEventListener('input', (e) => {
+          state.calDays[dayKey].lines[lineIdx] = e.target.value;
+          scheduleSave();
+        });
+        linesWrap.appendChild(lineInput);
+      }
+
+      cell.appendChild(linesWrap);
+      calGridBody.appendChild(cell);
+    }
+
+    calWishInputs.forEach((input, idx) => {
+      input.value = state.wishlist[idx] || '';
+    });
+
+    calReminderInputs.forEach((input, idx) => {
+      input.value = (state.reminders && state.reminders[idx]) || '';
     });
   }
 
@@ -599,6 +731,8 @@
     updateViewHeader();
     if (currentView === 'monthly') {
       renderMonthlyTracker();
+    } else if (currentView === 'calendar') {
+      renderCalendarView();
     } else {
       renderRows();
       updateProgressSummary();
@@ -789,8 +923,25 @@
     window.print();
   });
 
-  // Navigasi Halaman (Harian / Mingguan / Bulanan) & Periode (‹ / ›)
-  pageSwitchButtons.forEach((btn) => {
+  calWishInputs.forEach((input, idx) => {
+    input.addEventListener('input', (e) => {
+      state.wishlist[idx] = e.target.value;
+      scheduleSave();
+    });
+  });
+
+  calReminderInputs.forEach((input, idx) => {
+    input.addEventListener('input', (e) => {
+      if (!Array.isArray(state.reminders)) {
+        state.reminders = Array(7).fill('');
+      }
+      state.reminders[idx] = e.target.value;
+      scheduleSave();
+    });
+  });
+
+  // Navigasi Halaman (Harian / Mingguan / Bulanan / Kalender) & Periode (‹ / ›)
+  [...pageSwitchButtons, ...calNavTabs].forEach((btn) => {
     btn.addEventListener('click', () => {
       const nextView = btn.dataset.view;
       if (!nextView || nextView === currentView) return;
@@ -805,7 +956,7 @@
     const dt = new Date(y, m - 1, d);
     if (currentView === 'weekly') {
       dt.setDate(dt.getDate() + delta * 7);
-    } else if (currentView === 'monthly') {
+    } else if (currentView === 'monthly' || currentView === 'calendar') {
       dt.setMonth(dt.getMonth() + delta);
     } else {
       dt.setDate(dt.getDate() + delta);
@@ -822,6 +973,12 @@
   }
   if (btnNextPeriod) {
     btnNextPeriod.addEventListener('click', () => shiftPeriod(1));
+  }
+  if (calPrevMonth) {
+    calPrevMonth.addEventListener('click', () => shiftPeriod(-1));
+  }
+  if (calNextMonth) {
+    calNextMonth.addEventListener('click', () => shiftPeriod(1));
   }
 
   // Reset Dialog (Native <dialog>)
@@ -842,6 +999,31 @@
 
   // === EXPORT KE SPREADSHEET (.xlsx & .csv) ===
   function buildSheetMatrix() {
+    if (currentView === 'calendar') {
+      const { label, daysInMonth } = getMonthInfo(currentDateKey);
+      const aoa = [
+        [`PERGERAKAN HARIAN DALAM BULANAN — ${label.toUpperCase()}`],
+        [],
+        ['TANGGAL', 'CHECKED', 'CATATAN 1', 'CATATAN 2', 'CATATAN 3']
+      ];
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dayData = (state.calDays && state.calDays[String(d)]) || { checked: false, lines: ['', '', ''] };
+        const lines = Array.isArray(dayData.lines) ? dayData.lines : ['', '', ''];
+        aoa.push([d, dayData.checked ? '✓' : '', lines[0] || '', lines[1] || '', lines[2] || '']);
+      }
+      aoa.push([]);
+      aoa.push(['WHISLIST NO', 'ITEM', '', 'WHISLIST NO', 'ITEM']);
+      for (let i = 0; i < 5; i++) {
+        aoa.push([i + 1, state.wishlist[i] || '', '', i + 6, state.wishlist[i + 5] || '']);
+      }
+      aoa.push([]);
+      aoa.push(['PENGINGAT']);
+      (state.reminders || []).forEach((rem) => {
+        if (rem) aoa.push([rem]);
+      });
+      return aoa;
+    }
+
     if (currentView === 'monthly') {
       const { label, daysInMonth } = getMonthInfo(currentDateKey);
       const dayHeaders = Array.from({ length: daysInMonth }, (_, i) => String(i + 1));

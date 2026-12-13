@@ -115,6 +115,10 @@
             <span class="page-switch-label">Bulanan</span>
             <span class="page-switch-sub">Job This Month</span>
           </button>
+          <button type="button" class="page-switch-btn" data-view="calendar" aria-pressed="false">
+            <span class="page-switch-label">Kalender</span>
+            <span class="page-switch-sub">Pergerakan Harian</span>
+          </button>
         </div>
 
         <div class="nav-hub-footer">
@@ -171,6 +175,82 @@
       <!-- Tampilan Khusus Bulanan: Habit / Job Tracker Grid 1-31 -->
       <div tabindex="0" role="region" aria-labelledby="job-table-caption" class="table-wrapper monthly-tracker-wrapper" id="monthly-tracker-wrapper" hidden>
         <div id="monthly-tracker-container"></div>
+      </div>
+    </section>
+
+    <!-- Menu 4: PERGERAKAN HARIAN DALAM BULANAN (Kalender Bulanan) -->
+    <section id="calendar-view-section" class="calendar-view-section" hidden aria-labelledby="calendar-view-title">
+      <nav class="cal-nav-tabs no-print" aria-label="Pindah tampilan planner">
+        <button type="button" class="cal-nav-tab" data-view="daily">Harian</button>
+        <button type="button" class="cal-nav-tab" data-view="weekly">Mingguan</button>
+        <button type="button" class="cal-nav-tab" data-view="monthly">Bulanan</button>
+        <button type="button" class="cal-nav-tab is-active" data-view="calendar" aria-current="page">Kalender Bulanan</button>
+      </nav>
+
+      <div class="cal-header">
+        <h1 id="calendar-view-title" class="cal-main-title">PERGERAKAN HARIAN DALAM BULANAN</h1>
+        <p class="cal-subtitle-pill">APA YANG INGIN KAMU TULIS WAHAI ANAK LANGIT ?</p>
+        <div class="cal-month-bar">
+          <button type="button" id="cal-prev-month" class="cal-arrow-btn cal-arrow-prev" aria-label="Bulan sebelumnya">&lsaquo;</button>
+          <div id="cal-month-pill" class="cal-month-pill">Desember 2026</div>
+          <button type="button" id="cal-next-month" class="cal-arrow-btn cal-arrow-next" aria-label="Bulan berikutnya">&rsaquo;</button>
+        </div>
+      </div>
+
+      <!-- Kartu Kalender 7 Kolom (SENIN - AHAD) -->
+      <div class="comic-card cal-card">
+        <div class="cal-table-scroll" tabindex="0" role="region" aria-label="Kalender Pergerakan Harian">
+          <div class="cal-weekdays" role="row">
+            <div class="cal-weekday" role="columnheader">SENIN</div>
+            <div class="cal-weekday" role="columnheader">SELASA</div>
+            <div class="cal-weekday" role="columnheader">RABU</div>
+            <div class="cal-weekday" role="columnheader">KAMIS</div>
+            <div class="cal-weekday" role="columnheader">JUMAT</div>
+            <div class="cal-weekday" role="columnheader">SABTU</div>
+            <div class="cal-weekday" role="columnheader">AHAD</div>
+          </div>
+          <div id="cal-grid-body" class="cal-grid-body"></div>
+        </div>
+      </div>
+
+      <!-- Kartu Bawah: Whislist (Kiri) & Pengingat (Kanan) -->
+      <div class="cal-bottom-grid">
+        <section class="comic-card cal-subcard" aria-labelledby="cal-wishlist-title">
+          <div class="cal-subcard-header">
+            <h2 id="cal-wishlist-title">Whislist</h2>
+          </div>
+          <div class="cal-wishlist-cols">
+            <ol class="cal-wishlist-list" start="1">
+              <li><span class="cal-wish-num">1</span><input type="text" class="cal-wish-input" data-cal-wish="0" aria-label="Whislist 1"></li>
+              <li><span class="cal-wish-num">2</span><input type="text" class="cal-wish-input" data-cal-wish="1" aria-label="Whislist 2"></li>
+              <li><span class="cal-wish-num">3</span><input type="text" class="cal-wish-input" data-cal-wish="2" aria-label="Whislist 3"></li>
+              <li><span class="cal-wish-num">4</span><input type="text" class="cal-wish-input" data-cal-wish="3" aria-label="Whislist 4"></li>
+              <li><span class="cal-wish-num">5</span><input type="text" class="cal-wish-input" data-cal-wish="4" aria-label="Whislist 5"></li>
+            </ol>
+            <ol class="cal-wishlist-list" start="6">
+              <li><span class="cal-wish-num">6</span><input type="text" class="cal-wish-input" data-cal-wish="5" aria-label="Whislist 6"></li>
+              <li><span class="cal-wish-num">7</span><input type="text" class="cal-wish-input" data-cal-wish="6" aria-label="Whislist 7"></li>
+              <li><span class="cal-wish-num">8</span><input type="text" class="cal-wish-input" data-cal-wish="7" aria-label="Whislist 8"></li>
+              <li><span class="cal-wish-num">9</span><input type="text" class="cal-wish-input" data-cal-wish="8" aria-label="Whislist 9"></li>
+              <li><span class="cal-wish-num">10</span><input type="text" class="cal-wish-input" data-cal-wish="9" aria-label="Whislist 10"></li>
+            </ol>
+          </div>
+        </section>
+
+        <section class="comic-card cal-subcard" aria-labelledby="cal-reminder-title">
+          <div class="cal-subcard-header">
+            <h2 id="cal-reminder-title">Pengingat</h2>
+          </div>
+          <div id="cal-reminder-list" class="cal-reminder-list">
+            <input type="text" class="cal-reminder-input" data-cal-rem="0" placeholder="Tulis Pengingat..." aria-label="Pengingat 1">
+            <input type="text" class="cal-reminder-input" data-cal-rem="1" aria-label="Pengingat 2">
+            <input type="text" class="cal-reminder-input" data-cal-rem="2" aria-label="Pengingat 3">
+            <input type="text" class="cal-reminder-input" data-cal-rem="3" aria-label="Pengingat 4">
+            <input type="text" class="cal-reminder-input" data-cal-rem="4" aria-label="Pengingat 5">
+            <input type="text" class="cal-reminder-input" data-cal-rem="5" aria-label="Pengingat 6">
+            <input type="text" class="cal-reminder-input" data-cal-rem="6" aria-label="Pengingat 7">
+          </div>
+        </section>
       </div>
     </section>
   </main>
