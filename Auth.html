@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Masuk &amp; Daftar — PANG'S JOB</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="supabase-config.js" defer></script>
+</head>
+<body class="auth-page">
+  <main class="auth-shell">
+    <section class="comic-card auth-card" aria-labelledby="auth-page-title">
+      <header class="board-banner auth-card-banner">
+        <h1 id="auth-page-title">PANG'S JOB CLOUD</h1>
+        <p class="auth-card-sub">Masuk atau daftar untuk mulai mencatat &amp; menyinkronkan planner Anda</p>
+      </header>
+
+      <div class="auth-card-body">
+        <!-- Tab Switcher: Masuk / Daftar -->
+        <div class="auth-tabs" role="tablist" aria-label="Pilih mode akun">
+          <button type="button" role="tab" id="tab-login" class="auth-tab is-active" aria-selected="true" aria-controls="panel-login">
+            Masuk
+          </button>
+          <button type="button" role="tab" id="tab-register" class="auth-tab" aria-selected="false" aria-controls="panel-register">
+            Daftar Akun
+          </button>
+        </div>
+
+        <p id="auth-page-status" class="auth-message" role="status" aria-live="polite" hidden></p>
+
+        <!-- Panel Masuk (Login) -->
+        <form id="panel-login" class="auth-form" role="tabpanel" aria-labelledby="tab-login">
+          <label class="auth-field">
+            <span>Email</span>
+            <input type="email" id="login-email" required autocomplete="email" placeholder="nama@email.com">
+          </label>
+
+          <label class="auth-field">
+            <span>Password</span>
+            <div class="password-wrap">
+              <input type="password" id="login-password" required autocomplete="current-password" minlength="6" placeholder="Masukkan password">
+              <button type="button" class="btn-toggle-pw" data-target="login-password" aria-label="Tampilkan password">Lihat</button>
+            </div>
+          </label>
+
+          <button type="submit" id="btn-submit-login" class="btn btn-primary auth-submit-btn">
+            Masuk ke Planner
+          </button>
+        </form>
+
+        <!-- Panel Daftar Akun (Register) -->
+        <form id="panel-register" class="auth-form" role="tabpanel" aria-labelledby="tab-register" hidden>
+          <label class="auth-field">
+            <span>Nama Panggilan</span>
+            <input type="text" id="reg-name" autocomplete="name" placeholder="Contoh: Pang">
+          </label>
+
+          <label class="auth-field">
+            <span>Email</span>
+            <input type="email" id="reg-email" required autocomplete="email" placeholder="nama@email.com">
+          </label>
+
+          <label class="auth-field">
+            <span>Password</span>
+            <div class="password-wrap">
+              <input type="password" id="reg-password" required autocomplete="new-password" minlength="6" placeholder="Minimal 6 karakter">
+              <button type="button" class="btn-toggle-pw" data-target="reg-password" aria-label="Tampilkan password">Lihat</button>
+            </div>
+          </label>
+
+          <label class="auth-field">
+            <span>Konfirmasi Password</span>
+            <div class="password-wrap">
+              <input type="password" id="reg-password-confirm" required autocomplete="new-password" minlength="6" placeholder="Ulangi password">
+              <button type="button" class="btn-toggle-pw" data-target="reg-password-confirm" aria-label="Tampilkan password">Lihat</button>
+            </div>
+          </label>
+
+          <button type="submit" id="btn-submit-register" class="btn btn-primary auth-submit-btn">
+            Buat Akun Baru
+          </button>
+        </form>
+
+        <footer class="auth-card-footer">
+          <a href="index.html" class="auth-back-link">&larr; Kembali ke Planner</a>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', async () => {
+      const cfg = window.PANG_SUPABASE_CONFIG || {};
+      const statusEl = document.getElementById('auth-page-status');
+      const tabLogin = document.getElementById('tab-login');
+      const tabRegister = document.getElementById('tab-register');
+      const panelLogin = document.getElementById('panel-login');
+      const panelRegister = document.getElementById('panel-register');
+
+      function setStatus(text, isError) {
+        statusEl.textContent = text;
+        statusEl.hidden = !text;
+        statusEl.classList.toggle('is-error', Boolean(isError));
+        statusEl.classList.toggle('is-ok', !isError && Boolean(text));
+      }
+
+      function switchTab(mode) {
+        const isLogin = mode === 'login';
+        tabLogin.classList.toggle('is-active', isLogin);
+        tabRegister.classList.toggle('is-active', !isLogin);
+        tabLogin.setAttribute('aria-selected', String(isLogin));
+        tabRegister.setAttribute('aria-selected', String(!isLogin));
+        panelLogin.hidden = !isLogin;
+        panelRegister.hidden = isLogin;
+        setStatus('', false);
+      }
+
+      tabLogin.addEventListener('click', () => switchTab('login'));
+      tabRegister.addEventListener('click', () => switchTab('register'));
+
+      // Toggle lihat/sembunyikan password
+      document.querySelectorAll('.btn-toggle-pw').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = document.getElementById(btn.dataset.target);
+          if (!target) return;
+          const isHidden = target.type === 'password';
+          target.type = isHidden ? 'text' : 'password';
+          btn.textContent = isHidden ? 'Tutup' : 'Lihat';
+        });
+      });
+
+      if (!window.supabase || !cfg.url || !cfg.anonKey) {
+        setStatus('Konfigurasi Supabase belum diisi di supabase-config.js.', true);
+        return;
+      }
+
+      const client = window.supabase.createClient(cfg.url.trim(), cfg.anonKey.trim());
+
+      // Jika sudah login, langsung arahkan ke planner utama
+      const { data: sessionData } = await client.auth.getSession();
+      if (sessionData?.session?.user) {
+        window.location.replace('index.html');
+        return;
+      }
+
+      // Login
+      panelLogin.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btn-submit-login');
+        const email = document.getElementById('login-email').value.trim();
+        const password = document.getElementById('login-password').value;
+
+        btn.disabled = true;
+        setStatus('Memeriksa akun...', false);
+
+        const { error } = await client.auth.signInWithPassword({ email, password });
+        btn.disabled = false;
+
+        if (error) {
+          setStatus(error.message, true);
+          return;
+        }
+
+        setStatus('Berhasil masuk! Mengalihkan ke planner...', false);
+        window.location.replace('index.html');
+      });
+
+      // Register
+      panelRegister.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btn-submit-register');
+        const name = document.getElementById('reg-name').value.trim();
+        const email = document.getElementById('reg-email').value.trim();
+        const password = document.getElementById('reg-password').value;
+        const confirm = document.getElementById('reg-password-confirm').value;
+
+        if (password !== confirm) {
+          setStatus('Konfirmasi password tidak cocok.', true);
+          return;
+        }
+
+        btn.disabled = true;
+        setStatus('Mendaftarkan akun baru...', false);
+
+        const { data, error } = await client.auth.signUp({
+          email,
+          password,
+          options: {
+            data: name ? { full_name: name } : {},
+            emailRedirectTo: window.location.origin + '/Auth.html'
+          }
+        });
+
+        btn.disabled = false;
+
+        if (error) {
+          setStatus(error.message, true);
+          return;
+        }
+
+        if (data.user && !data.session) {
+          setStatus('Akun berhasil dibuat! Silakan cek inbox email Anda untuk verifikasi, lalu masuk.', false);
+          panelRegister.reset();
+        } else {
+          setStatus('Akun berhasil dibuat! Mengalihkan ke planner...', false);
+          window.location.replace('index.html');
+        }
+      });
+    });
+  </script>
+</body>
+</html>

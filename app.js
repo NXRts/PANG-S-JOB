@@ -71,6 +71,8 @@
   const authSyncMessage = document.getElementById('auth-sync-message');
   const btnSyncLocal = document.getElementById('btn-sync-local');
   const btnAuthLogout = document.getElementById('btn-auth-logout');
+  const authLockBanner = document.getElementById('auth-lock-banner');
+  const plannerCanvas = document.querySelector('.planner-canvas');
 
   const supaCfg = window.PANG_SUPABASE_CONFIG || {};
   const isSupabaseConfigured = Boolean(
@@ -267,6 +269,7 @@
   }
 
   async function persistState() {
+    if (isSupabaseConfigured && !currentUser) return;
     const storageKey = getActiveStorageKey();
     try {
       localStorage.setItem(STORAGE_PREFIX + storageKey, JSON.stringify(state));
@@ -304,6 +307,7 @@
   }
 
   function scheduleSave() {
+    if (isSupabaseConfigured && !currentUser) return;
     setSaveBadge('Menyimpan...', false);
     clearTimeout(saveTimer);
     saveTimer = setTimeout(persistState, 180);
@@ -816,6 +820,7 @@
       renderRows();
       updateProgressSummary();
     }
+    setEditingLocked(isSupabaseConfigured && !currentUser);
   }
 
   function renderRows() {
@@ -1382,12 +1387,34 @@
     el.classList.toggle('is-ok', !isError && Boolean(text));
   }
 
+  function setEditingLocked(locked) {
+    document.body.classList.toggle('is-auth-locked', locked);
+    if (authLockBanner) {
+      authLockBanner.hidden = !locked;
+    }
+    if (btnAddRow) btnAddRow.disabled = locked;
+    if (importInput) importInput.disabled = locked;
+    if (btnClear) btnClear.disabled = locked;
+
+    if (plannerCanvas) {
+      plannerCanvas
+        .querySelectorAll('input, textarea, select, button.btn-del-row, button.mt-del-btn')
+        .forEach((el) => {
+          el.disabled = locked;
+        });
+    }
+
+    if (locked) {
+      setSaveBadge('Terkunci (Login untuk edit)', true);
+    }
+  }
+
   function updateAuthUI() {
     if (!btnAuthOpen) return;
     if (currentUser) {
       btnAuthOpen.textContent = currentUser.email ? `Cloud: ${currentUser.email.split('@')[0]}` : 'Akun Cloud';
     } else {
-      btnAuthOpen.textContent = 'Login / Cloud';
+      btnAuthOpen.textContent = 'Login / Daftar';
     }
 
     if (authConfigWarning) authConfigWarning.hidden = isSupabaseConfigured;
@@ -1396,10 +1423,15 @@
     if (authUserEmail && currentUser) {
       authUserEmail.textContent = currentUser.email || currentUser.id;
     }
+    setEditingLocked(isSupabaseConfigured && !currentUser);
   }
 
   if (btnAuthOpen && authDialog) {
     btnAuthOpen.addEventListener('click', () => {
+      if (isSupabaseConfigured && !currentUser) {
+        window.location.href = 'Auth.html';
+        return;
+      }
       showAuthMessage(authMessage, '', false);
       showAuthMessage(authSyncMessage, '', false);
       updateAuthUI();

@@ -37,9 +37,15 @@
       <button type="button" id="btn-export-csv" class="btn btn-secondary">Export CSV</button>
       <button type="button" id="btn-print" class="btn btn-secondary">Print / PDF</button>
       <button type="button" id="btn-clear" class="btn btn-danger">Reset</button>
-      <button type="button" id="btn-auth-open" class="btn btn-secondary">Login / Cloud</button>
+      <button type="button" id="btn-auth-open" class="btn btn-secondary">Login / Daftar</button>
     </div>
   </header>
+
+  <!-- Banner Kunci Saat Belum Login -->
+  <div id="auth-lock-banner" class="auth-lock-banner no-print" role="status" hidden>
+    <p class="auth-lock-text">Mode Terkunci — Anda belum login. Silakan masuk atau daftar akun untuk mengetik dan menyimpan data.</p>
+    <a href="Auth.html" class="btn btn-primary">Masuk / Daftar</a>
+  </div>
 
   <!-- Kanvas Utama Planner -->
   <main class="planner-canvas">
