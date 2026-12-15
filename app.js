@@ -269,7 +269,6 @@
   }
 
   async function persistState() {
-    if (isSupabaseConfigured && !currentUser) return;
     const storageKey = getActiveStorageKey();
     try {
       localStorage.setItem(STORAGE_PREFIX + storageKey, JSON.stringify(state));
@@ -307,7 +306,6 @@
   }
 
   function scheduleSave() {
-    if (isSupabaseConfigured && !currentUser) return;
     setSaveBadge('Menyimpan...', false);
     clearTimeout(saveTimer);
     saveTimer = setTimeout(persistState, 180);
@@ -1387,25 +1385,10 @@
     el.classList.toggle('is-ok', !isError && Boolean(text));
   }
 
-  function setEditingLocked(locked) {
-    document.body.classList.toggle('is-auth-locked', locked);
+  function setEditingLocked(isGuestMode) {
+    document.body.classList.remove('is-auth-locked');
     if (authLockBanner) {
-      authLockBanner.hidden = !locked;
-    }
-    if (btnAddRow) btnAddRow.disabled = locked;
-    if (importInput) importInput.disabled = locked;
-    if (btnClear) btnClear.disabled = locked;
-
-    if (plannerCanvas) {
-      plannerCanvas
-        .querySelectorAll('input, textarea, select, button.btn-del-row, button.mt-del-btn')
-        .forEach((el) => {
-          el.disabled = locked;
-        });
-    }
-
-    if (locked) {
-      setSaveBadge('Terkunci (Login untuk edit)', true);
+      authLockBanner.hidden = !isGuestMode;
     }
   }
 
