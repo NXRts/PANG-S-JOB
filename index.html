@@ -11,6 +11,9 @@
   <link rel="stylesheet" href="styles.css">
   <!-- SheetJS untuk Import & Export Excel (.xlsx / .xls) -->
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+  <!-- Supabase JS SDK (PostgreSQL + Auth) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="supabase-config.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -34,6 +37,7 @@
       <button type="button" id="btn-export-csv" class="btn btn-secondary">Export CSV</button>
       <button type="button" id="btn-print" class="btn btn-secondary">Print / PDF</button>
       <button type="button" id="btn-clear" class="btn btn-danger">Reset</button>
+      <button type="button" id="btn-auth-open" class="btn btn-secondary">Login / Cloud</button>
     </div>
   </header>
 
@@ -263,6 +267,45 @@
       <button type="submit" value="cancel" class="btn btn-secondary" autofocus>Batal</button>
       <button type="submit" value="confirm" class="btn btn-danger">Ya, Kosongkan</button>
     </form>
+  </dialog>
+
+  <!-- Dialog Login / Akun Cloud (Supabase PostgreSQL) -->
+  <dialog id="auth-dialog" aria-labelledby="auth-dialog-title">
+    <div class="auth-dialog-header">
+      <h1 id="auth-dialog-title">Akun Cloud (PostgreSQL)</h1>
+      <button type="button" id="btn-auth-close" class="auth-close-btn" aria-label="Tutup">&times;</button>
+    </div>
+
+    <div id="auth-config-warning" class="auth-notice is-warn" hidden>
+      Isi <code>url</code> dan <code>anonKey</code> pada file <strong>supabase-config.js</strong> terlebih dahulu untuk mengaktifkan Login &amp; Sinkronisasi PostgreSQL.
+    </div>
+
+    <!-- Form Login / Daftar -->
+    <form id="auth-form" class="auth-form">
+      <label class="auth-field">
+        <span>Email</span>
+        <input type="email" id="auth-email" required autocomplete="email" placeholder="nama@email.com">
+      </label>
+      <label class="auth-field">
+        <span>Password</span>
+        <input type="password" id="auth-password" required autocomplete="current-password" minlength="6" placeholder="Minimal 6 karakter">
+      </label>
+      <p id="auth-message" class="auth-message" role="status" aria-live="polite" hidden></p>
+      <div class="auth-actions">
+        <button type="submit" id="btn-auth-login" class="btn btn-primary">Masuk</button>
+        <button type="button" id="btn-auth-signup" class="btn btn-secondary">Daftar Akun</button>
+      </div>
+    </form>
+
+    <!-- Panel Saat Sudah Login -->
+    <div id="auth-logged-in" class="auth-logged-in" hidden>
+      <p class="auth-user-info">Masuk sebagai: <strong id="auth-user-email">-</strong></p>
+      <p id="auth-sync-message" class="auth-message" role="status" aria-live="polite" hidden></p>
+      <div class="auth-actions">
+        <button type="button" id="btn-sync-local" class="btn btn-primary">Upload Data Lokal ke Cloud</button>
+        <button type="button" id="btn-auth-logout" class="btn btn-danger">Keluar</button>
+      </div>
+    </div>
   </dialog>
 </body>
 </html>

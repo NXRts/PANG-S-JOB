@@ -56,8 +56,33 @@
   const resetDialog = document.getElementById('confirm-reset-dialog');
   const resetDateLabel = document.getElementById('reset-date-label');
 
+  // Auth / Cloud Elements (Supabase PostgreSQL)
+  const btnAuthOpen = document.getElementById('btn-auth-open');
+  const authDialog = document.getElementById('auth-dialog');
+  const btnAuthClose = document.getElementById('btn-auth-close');
+  const authConfigWarning = document.getElementById('auth-config-warning');
+  const authForm = document.getElementById('auth-form');
+  const authEmailInput = document.getElementById('auth-email');
+  const authPasswordInput = document.getElementById('auth-password');
+  const btnAuthSignup = document.getElementById('btn-auth-signup');
+  const authMessage = document.getElementById('auth-message');
+  const authLoggedInPanel = document.getElementById('auth-logged-in');
+  const authUserEmail = document.getElementById('auth-user-email');
+  const authSyncMessage = document.getElementById('auth-sync-message');
+  const btnSyncLocal = document.getElementById('btn-sync-local');
+  const btnAuthLogout = document.getElementById('btn-auth-logout');
+
+  const supaCfg = window.PANG_SUPABASE_CONFIG || {};
+  const isSupabaseConfigured = Boolean(
+    window.supabase && typeof supaCfg.url === 'string' && supaCfg.url.trim() && typeof supaCfg.anonKey === 'string' && supaCfg.anonKey.trim()
+  );
+  const supabaseClient = isSupabaseConfigured
+    ? window.supabase.createClient(supaCfg.url.trim(), supaCfg.anonKey.trim())
+    : null;
+
+  let currentUser = null;
   let currentDateKey = getTodayLocalISO();
-  let currentView = 'daily'; // 'daily' | 'weekly' | 'monthly'
+  let currentView = 'daily'; // 'daily' | 'weekly' | 'monthly' | 'calendar'
   let state = createEmptyState(currentDateKey);
   let saveTimer = null;
 
@@ -188,39 +213,93 @@
     };
   }
 
-  function loadState(isoDate) {
+  function normalizeLoadedState(parsed, isoDate) {
+    const base = createEmptyState(isoDate);
+    if (!parsed || typeof parsed !== 'object') return base;
+    return {
+      meta: currentView === 'daily' ? { ...base.meta, ...(parsed.meta || {}) } : base.meta,
+      wishlistNote: parsed.wishlistNote || '',
+      wishlist: Array.from({ length: 10 }, (_, i) => (parsed.wishlist && parsed.wishlist[i]) || ''),
+      reminders: Array.from({ length: 7 }, (_, i) => (parsed.reminders && parsed.reminders[i]) || ''),
+      calDays: parsed.calDays && typeof parsed.calDays === 'object' ? parsed.calDays : {},
+      rows: Array.isArray(parsed.rows) && parsed.rows.length > 0
+        ? parsed.rows.map((r) => ({ ...createEmptyRow(), ...r, days: r.days && typeof r.days === 'object' ? r.days : {} }))
+        : base.rows
+    };
+  }
+
+  async function loadState(isoDate) {
     currentDateKey = isoDate;
     const storageKey = getActiveStorageKey();
     try {
       const raw = localStorage.getItem(STORAGE_PREFIX + storageKey);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        const base = createEmptyState(isoDate);
-        state = {
-          meta: currentView === 'daily' ? { ...base.meta, ...(parsed.meta || {}) } : base.meta,
-          wishlistNote: parsed.wishlistNote || '',
-          wishlist: Array.from({ length: 10 }, (_, i) => (parsed.wishlist && parsed.wishlist[i]) || ''),
-          reminders: Array.from({ length: 7 }, (_, i) => (parsed.reminders && parsed.reminders[i]) || ''),
-          calDays: parsed.calDays && typeof parsed.calDays === 'object' ? parsed.calDays : {},
-          rows: Array.isArray(parsed.rows) && parsed.rows.length > 0
-            ? parsed.rows.map((r) => ({ ...createEmptyRow(), ...r, days: r.days && typeof r.days === 'object' ? r.days : {} }))
-            : base.rows
-        };
-      } else {
-        state = createEmptyState(isoDate);
-      }
+      state = raw ? normalizeLoadedState(JSON.parse(raw), isoDate) : createEmptyState(isoDate);
     } catch {
       state = createEmptyState(isoDate);
     }
     renderAll();
+
+    // Jika sudah login Supabase, ambil data terbaru dari PostgreSQL
+    if (supabaseClient && currentUser) {
+      try {
+        setSaveBadge('Memuat dari Cloud...', false);
+        const { data: row, error } = await supabaseClient
+          .from('planner_sheets')
+          .select('data')
+          .eq('user_id', currentUser.id)
+          .eq('sheet_key', storageKey)
+          .maybeSingle();
+
+        if (!error && row && row.data) {
+          state = normalizeLoadedState(row.data, isoDate);
+          localStorage.setItem(STORAGE_PREFIX + storageKey, JSON.stringify(state));
+          renderAll();
+          setSaveBadge('Tersimpan di Cloud', false);
+        } else if (!error) {
+          setSaveBadge('Cloud siap (belum ada data)', false);
+        } else {
+          setSaveBadge('Gagal memuat Cloud (pakai lokal)', true);
+        }
+      } catch {
+        setSaveBadge('Offline (pakai LocalStorage)', false);
+      }
+    }
   }
 
-  function persistState() {
+  async function persistState() {
+    const storageKey = getActiveStorageKey();
     try {
-      localStorage.setItem(STORAGE_PREFIX + getActiveStorageKey(), JSON.stringify(state));
-      setSaveBadge('Tersimpan di LocalStorage', false);
+      localStorage.setItem(STORAGE_PREFIX + storageKey, JSON.stringify(state));
+      if (!supabaseClient || !currentUser) {
+        setSaveBadge('Tersimpan di LocalStorage', false);
+        return;
+      }
     } catch {
       setSaveBadge('Gagal menyimpan (penyimpanan penuh)', true);
+      return;
+    }
+
+    // Simpan juga ke PostgreSQL Supabase
+    try {
+      const { error } = await supabaseClient
+        .from('planner_sheets')
+        .upsert(
+          {
+            user_id: currentUser.id,
+            view_type: currentView,
+            sheet_key: storageKey,
+            data: state,
+            updated_at: new Date().toISOString()
+          },
+          { onConflict: 'user_id,sheet_key' }
+        );
+      if (error) {
+        setSaveBadge('Lokal tersimpan, Cloud gagal', true);
+      } else {
+        setSaveBadge('Tersimpan di Cloud', false);
+      }
+    } catch {
+      setSaveBadge('Offline (tersimpan di LocalStorage)', false);
     }
   }
 
@@ -1294,6 +1373,153 @@
     }
   });
 
+  // === AUTH & CLOUD SYNC (SUPABASE POSTGRESQL) ===
+  function showAuthMessage(el, text, isError) {
+    if (!el) return;
+    el.textContent = text;
+    el.hidden = !text;
+    el.classList.toggle('is-error', Boolean(isError));
+    el.classList.toggle('is-ok', !isError && Boolean(text));
+  }
+
+  function updateAuthUI() {
+    if (!btnAuthOpen) return;
+    if (currentUser) {
+      btnAuthOpen.textContent = currentUser.email ? `Cloud: ${currentUser.email.split('@')[0]}` : 'Akun Cloud';
+    } else {
+      btnAuthOpen.textContent = 'Login / Cloud';
+    }
+
+    if (authConfigWarning) authConfigWarning.hidden = isSupabaseConfigured;
+    if (authForm) authForm.hidden = !isSupabaseConfigured || Boolean(currentUser);
+    if (authLoggedInPanel) authLoggedInPanel.hidden = !isSupabaseConfigured || !currentUser;
+    if (authUserEmail && currentUser) {
+      authUserEmail.textContent = currentUser.email || currentUser.id;
+    }
+  }
+
+  if (btnAuthOpen && authDialog) {
+    btnAuthOpen.addEventListener('click', () => {
+      showAuthMessage(authMessage, '', false);
+      showAuthMessage(authSyncMessage, '', false);
+      updateAuthUI();
+      authDialog.showModal();
+    });
+  }
+
+  if (btnAuthClose && authDialog) {
+    btnAuthClose.addEventListener('click', () => authDialog.close());
+  }
+
+  if (authForm && supabaseClient) {
+    authForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      showAuthMessage(authMessage, 'Sedang masuk...', false);
+      const { error } = await supabaseClient.auth.signInWithPassword({
+        email: authEmailInput.value.trim(),
+        password: authPasswordInput.value
+      });
+      if (error) {
+        showAuthMessage(authMessage, error.message, true);
+      } else {
+        showAuthMessage(authMessage, 'Berhasil masuk!', false);
+        authForm.reset();
+        authDialog.close();
+      }
+    });
+  }
+
+  if (btnAuthSignup && supabaseClient) {
+    btnAuthSignup.addEventListener('click', async () => {
+      const email = authEmailInput.value.trim();
+      const password = authPasswordInput.value;
+      if (!email || password.length < 6) {
+        showAuthMessage(authMessage, 'Masukkan email valid dan password minimal 6 karakter.', true);
+        return;
+      }
+      showAuthMessage(authMessage, 'Mendaftarkan akun...', false);
+      const { data, error } = await supabaseClient.auth.signUp({ email, password });
+      if (error) {
+        showAuthMessage(authMessage, error.message, true);
+      } else if (data.user && !data.session) {
+        showAuthMessage(authMessage, 'Akun dibuat! Cek email untuk konfirmasi, lalu login.', false);
+      } else {
+        showAuthMessage(authMessage, 'Akun dibuat dan langsung masuk!', false);
+        authForm.reset();
+        authDialog.close();
+      }
+    });
+  }
+
+  if (btnAuthLogout && supabaseClient) {
+    btnAuthLogout.addEventListener('click', async () => {
+      await supabaseClient.auth.signOut();
+      showAuthMessage(authSyncMessage, '', false);
+      authDialog.close();
+    });
+  }
+
+  if (btnSyncLocal && supabaseClient) {
+    btnSyncLocal.addEventListener('click', async () => {
+      if (!currentUser) return;
+      const payloads = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k || !k.startsWith(STORAGE_PREFIX)) continue;
+        const sheetKey = k.slice(STORAGE_PREFIX.length);
+        let viewType = 'daily';
+        if (sheetKey.startsWith('week::')) viewType = 'weekly';
+        else if (sheetKey.startsWith('month::')) viewType = 'monthly';
+        else if (sheetKey.startsWith('cal::')) viewType = 'calendar';
+        try {
+          const parsed = JSON.parse(localStorage.getItem(k));
+          if (parsed && typeof parsed === 'object') {
+            payloads.push({
+              user_id: currentUser.id,
+              view_type: viewType,
+              sheet_key: sheetKey,
+              data: parsed,
+              updated_at: new Date().toISOString()
+            });
+          }
+        } catch {
+          // Abaikan key lokal yang rusak
+        }
+      }
+
+      if (payloads.length === 0) {
+        showAuthMessage(authSyncMessage, 'Tidak ada data lokal yang perlu diupload.', false);
+        return;
+      }
+
+      showAuthMessage(authSyncMessage, `Mengupload ${payloads.length} lembar kerja...`, false);
+      const { error } = await supabaseClient
+        .from('planner_sheets')
+        .upsert(payloads, { onConflict: 'user_id,sheet_key' });
+      if (error) {
+        showAuthMessage(authSyncMessage, `Gagal upload: ${error.message}`, true);
+      } else {
+        showAuthMessage(authSyncMessage, `${payloads.length} lembar kerja berhasil disinkronkan ke PostgreSQL!`, false);
+      }
+    });
+  }
+
+  async function initApp() {
+    updateAuthUI();
+    if (supabaseClient) {
+      const { data } = await supabaseClient.auth.getSession();
+      currentUser = data?.session?.user || null;
+      updateAuthUI();
+
+      supabaseClient.auth.onAuthStateChange((_event, session) => {
+        currentUser = session?.user || null;
+        updateAuthUI();
+        loadState(currentDateKey);
+      });
+    }
+    await loadState(currentDateKey);
+  }
+
   // Inisialisasi saat halaman dibuka
-  loadState(currentDateKey);
+  initApp();
 })();
