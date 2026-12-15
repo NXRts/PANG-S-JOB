@@ -963,6 +963,11 @@ dialog p {
   gap: 0.75rem;
 }
 
+.auth-form[hidden],
+.auth-logged-in[hidden] {
+  display: none;
+}
+
 .auth-field {
   display: flex;
   flex-direction: column;
@@ -1012,6 +1017,148 @@ dialog p {
 .auth-user-info {
   margin: 0;
   font-size: 0.9rem;
+}
+
+/* Halaman Auth.html */
+body.auth-page {
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+}
+
+.auth-shell {
+  width: 100%;
+  max-width: 440px;
+}
+
+.auth-card {
+  overflow: hidden;
+}
+
+.auth-card-banner {
+  border: none;
+  border-bottom: 2.5px solid var(--border-ink);
+  border-radius: 0;
+  padding: 0.95rem 1.2rem;
+}
+
+.auth-card-sub {
+  margin: 0.35rem 0 0;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.auth-card-body {
+  padding: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.auth-tab {
+  appearance: none;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 800;
+  padding: 0.55rem 0.75rem;
+  border-radius: 8px;
+  border: 2px solid var(--border-ink);
+  background: #f9fafb;
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 2px 2px 0 var(--border-ink);
+}
+
+.auth-tab.is-active {
+  background: var(--yellow-header);
+}
+
+.password-wrap {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.password-wrap input {
+  flex: 1;
+  min-width: 0;
+}
+
+.btn-toggle-pw {
+  appearance: none;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0 0.65rem;
+  border-radius: 8px;
+  border: 2px solid var(--border-ink);
+  background: #f3f4f6;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.auth-submit-btn {
+  width: 100%;
+  min-height: 44px;
+  font-size: 0.92rem;
+  margin-top: 0.25rem;
+}
+
+.auth-card-footer {
+  border-top: 1.5px solid #e5e7eb;
+  padding-top: 0.75rem;
+  text-align: center;
+}
+
+.auth-back-link {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--blue-banner);
+  text-decoration: none;
+}
+
+.auth-back-link:hover {
+  text-decoration: underline;
+}
+
+/* Banner Kunci Saat Belum Login di index.html */
+.auth-lock-banner {
+  max-width: 1180px;
+  margin: 0 auto 1rem;
+  padding: 0.75rem 1rem;
+  background: #fef3c7;
+  border: 2.5px solid var(--border-ink);
+  border-radius: 10px;
+  box-shadow: 3px 3px 0 var(--border-ink);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.auth-lock-banner[hidden] {
+  display: none;
+}
+
+.auth-lock-text {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #78350f;
+}
+
+body.is-auth-locked .planner-canvas input,
+body.is-auth-locked .planner-canvas button.btn-del-row,
+body.is-auth-locked .planner-canvas button.mt-del-btn {
+  cursor: not-allowed;
+  opacity: 0.72;
 }
 
 /* === Monthly Habit / Job Tracker Grid (Bulanan) === */
