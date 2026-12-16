@@ -46,6 +46,7 @@
   const progressSummary = document.getElementById('progress-summary');
   const progressFill = document.getElementById('progress-fill');
 
+  const btnBackPlanner = document.getElementById('btn-back-planner');
   const btnAddRow = document.getElementById('btn-add-row');
   const importInput = document.getElementById('import-file-input');
   const btnExportXlsx = document.getElementById('btn-export-xlsx');
@@ -671,6 +672,9 @@
     if (btnAddRow) {
       btnAddRow.hidden = currentView === 'calendar';
     }
+    if (btnBackPlanner) {
+      btnBackPlanner.hidden = currentView !== 'calendar';
+    }
     if (calMonthPill) {
       calMonthPill.textContent = monthInfo.label;
     }
@@ -1021,6 +1025,14 @@
       scheduleSave();
     });
   });
+
+  if (btnBackPlanner) {
+    btnBackPlanner.addEventListener('click', () => {
+      persistState();
+      currentView = 'daily';
+      loadState(currentDateKey);
+    });
+  }
 
   // Navigasi Halaman (Harian / Mingguan / Bulanan / Kalender) & Periode (‹ / ›)
   [...pageSwitchButtons, ...calNavTabs].forEach((btn) => {
