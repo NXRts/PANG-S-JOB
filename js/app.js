@@ -1424,7 +1424,7 @@
   if (btnAuthOpen && authDialog) {
     btnAuthOpen.addEventListener('click', () => {
       if (isSupabaseConfigured && !currentUser) {
-        window.location.href = 'Auth.html';
+        window.location.href = 'pages/Auth.html';
         return;
       }
       showAuthMessage(authMessage, '', false);

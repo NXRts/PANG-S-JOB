@@ -6,10 +6,12 @@ Aplikasi web statis **Daily Planner** bergaya komik menggunakan **HTML, CSS, dan
 
 ## Struktur File
 
-- [`index.html`](index.html) — Struktur halaman semantik: toolbar aksi, kartu `WISHLIST` (1–10), kartu tanggal `2026` (`DAY`, `DATE`, `MONTH`), tabel utama `PANG'S JOB TODAY IS`, dan modal konfirmasi `<dialog>`.
-- [`styles.css`](styles.css) — Styling latar biru denim, kartu komik, tabel, modal, mode cetak (`@media print`), dan tata letak responsif HP.
-- [`app.js`](app.js) — Logika penyimpanan `localStorage` per tanggal, manajemen baris tabel, status `TERMINATED`, serta parser/exporter `.xlsx` (via SheetJS CDN) dan `.csv` native (UTF-8 BOM, bekerja offline).
-- [`favicon.svg`](favicon.svg) — Ikon tab browser (favicon) bergaya kartu planner dengan palet warna senada.
+- [`index.html`](index.html) — Halaman utama planner: toolbar aksi, navigasi periode, kartu tanggal, tabel utama `PANG'S JOB TODAY IS`, dan kalender bulanan.
+- `pages/` — Halaman tambahan: [`Auth.html`](pages/Auth.html) (Masuk & Daftar Akun) dan [`Profile.html`](pages/Profile.html) (Profil, Statistik & Backup).
+- `css/` — [`styles.css`](css/styles.css) untuk styling latar biru denim, kartu komik, tabel, modal, mode cetak (`@media print`), dan tata letak responsif HP.
+- `js/` — [`app.js`](js/app.js) (logika planner, penyimpanan `localStorage`/Supabase, & Export/Import `.xlsx`/`.csv`) serta [`supabase-config.js`](js/supabase-config.js).
+- `assets/` — [`favicon.svg`](assets/favicon.svg) (ikon tab browser) dan aset gambar.
+- `docs/` — [`Next.md`](docs/Next.md) (catatan rencana migrasi PostgreSQL).
 
 ---
 
