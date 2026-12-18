@@ -590,6 +590,19 @@
     thead.appendChild(trDays);
     table.appendChild(thead);
 
+    // Helper untuk memindahkan urutan baris habit
+    function moveMonthlyRow(fromIdx, toIdx) {
+      if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= state.rows.length || toIdx >= state.rows.length) {
+        return;
+      }
+      const [moved] = state.rows.splice(fromIdx, 1);
+      state.rows.splice(toIdx, 0, moved);
+      renderMonthlyTracker();
+      scheduleSave();
+    }
+
+    let dragSourceIdx = null;
+
     // Body rows
     const tbody = document.createElement('tbody');
     state.rows.forEach((row, idx) => {
@@ -598,15 +611,57 @@
       }
       const tr = document.createElement('tr');
       tr.className = 'mt-job-row';
+      tr.dataset.rowIdx = String(idx);
+      tr.draggable = true;
+
+      tr.addEventListener('dragstart', (e) => {
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+          e.preventDefault();
+          return;
+        }
+        dragSourceIdx = idx;
+        tr.classList.add('is-dragging');
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', String(idx));
+        }
+      });
+
+      tr.addEventListener('dragend', () => {
+        dragSourceIdx = null;
+        tr.classList.remove('is-dragging');
+        tbody.querySelectorAll('.mt-job-row.is-drag-over').forEach((el) => el.classList.remove('is-drag-over'));
+      });
+
+      tr.addEventListener('dragover', (e) => {
+        if (dragSourceIdx === null || dragSourceIdx === idx) return;
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+        tr.classList.add('is-drag-over');
+      });
+
+      tr.addEventListener('dragleave', () => {
+        tr.classList.remove('is-drag-over');
+      });
+
+      tr.addEventListener('drop', (e) => {
+        e.preventDefault();
+        tr.classList.remove('is-drag-over');
+        if (dragSourceIdx !== null && dragSourceIdx !== idx) {
+          moveMonthlyRow(dragSourceIdx, idx);
+        }
+      });
 
       const tdNo = document.createElement('th');
       tdNo.scope = 'row';
       tdNo.className = 'mt-sticky-no mt-no-cell';
       tdNo.textContent = String(idx + 1);
+      tdNo.title = 'Seret untuk menggeser urutan habit';
       tr.appendChild(tdNo);
 
       const tdJob = document.createElement('td');
       tdJob.className = 'mt-sticky-job';
+
       const jobInput = document.createElement('input');
       jobInput.type = 'text';
       jobInput.className = 'mt-job-input';
@@ -618,6 +673,7 @@
         updateMonthlyChartAndTotals();
         scheduleSave();
       });
+
       tdJob.appendChild(jobInput);
       tr.appendChild(tdJob);
 
