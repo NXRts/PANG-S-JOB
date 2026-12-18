@@ -1454,6 +1454,32 @@ body.is-auth-locked .planner-canvas button.mt-del-btn {
   color: #fff;
 }
 
+.profile-sheet-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.profile-sheet-del {
+  appearance: none;
+  border: 1.5px solid #fca5a5;
+  background: #fee2e2;
+  color: #991b1b;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.profile-sheet-del:hover {
+  background: #fecaca;
+}
+
 .profile-sheet-key {
   font-size: 0.86rem;
   font-weight: 800;
@@ -2064,6 +2090,7 @@ body.is-monthly-view .top-grid {
 }
 
 .cal-wishlist-cols {
+  flex: 1;
   display: grid;
   grid-template-columns: 1fr 1fr;
 }
@@ -2072,6 +2099,8 @@ body.is-monthly-view .top-grid {
   list-style: none;
   margin: 0;
   padding: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .cal-wishlist-list:first-child {
@@ -2079,9 +2108,10 @@ body.is-monthly-view .top-grid {
 }
 
 .cal-wishlist-list li {
+  flex: 1;
   display: grid;
   grid-template-columns: 30px 1fr;
-  align-items: center;
+  align-items: stretch;
   border-bottom: 1px solid #cbd5e1;
 }
 
@@ -2090,7 +2120,8 @@ body.is-monthly-view .top-grid {
 }
 
 .cal-wish-num {
-  text-align: center;
+  display: grid;
+  place-items: center;
   font-size: 0.78rem;
   font-weight: 800;
   padding: 0.42rem 0;
@@ -2101,6 +2132,7 @@ body.is-monthly-view .top-grid {
 .cal-wish-input,
 .cal-reminder-input {
   width: 100%;
+  height: 100%;
   border: none;
   background: transparent;
   padding: 0.42rem 0.6rem;
@@ -2117,11 +2149,13 @@ body.is-monthly-view .top-grid {
 }
 
 .cal-reminder-list {
+  flex: 1;
   display: flex;
   flex-direction: column;
 }
 
 .cal-reminder-input {
+  flex: 1;
   border-bottom: 1px solid #cbd5e1;
   min-height: 33px;
 }

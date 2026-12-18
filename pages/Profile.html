@@ -231,20 +231,59 @@
         }
       }
 
+      function hasSheetContent(sheetData) {
+        if (!sheetData || typeof sheetData !== 'object') return false;
+        if (String(sheetData.wishlistNote || '').trim() !== '') return true;
+        if (Array.isArray(sheetData.wishlist) && sheetData.wishlist.some((w) => String(w || '').trim() !== '')) return true;
+        if (Array.isArray(sheetData.reminders) && sheetData.reminders.some((r) => String(r || '').trim() !== '')) return true;
+        if (Array.isArray(sheetData.rows)) {
+          const anyRow = sheetData.rows.some((r) => {
+            if (!r || typeof r !== 'object') return false;
+            if (
+              String(r.job || '').trim() !== '' ||
+              String(r.dueDate || '').trim() !== '' ||
+              String(r.progres1 || '').trim() !== '' ||
+              String(r.progres2 || '').trim() !== '' ||
+              String(r.progres3 || '').trim() !== '' ||
+              String(r.evaluasi || '').trim() !== '' ||
+              String(r.terminatedNote || '').trim() !== '' ||
+              Boolean(r.terminatedDone)
+            ) {
+              return true;
+            }
+            return r.days && typeof r.days === 'object' && Object.values(r.days).some(Boolean);
+          });
+          if (anyRow) return true;
+        }
+        if (sheetData.calDays && typeof sheetData.calDays === 'object') {
+          const anyCal = Object.values(sheetData.calDays).some((d) => {
+            if (!d || typeof d !== 'object') return false;
+            if (d.checked) return true;
+            return Array.isArray(d.lines) && d.lines.some((l) => String(l || '').trim() !== '');
+          });
+          if (anyCal) return true;
+        }
+        return false;
+      }
+
       function readLocalSheets() {
         const sheets = [];
+        const emptyKeys = [];
         for (let i = 0; i < localStorage.length; i++) {
           const k = localStorage.key(i);
           if (!k || !k.startsWith(STORAGE_PREFIX)) continue;
           try {
             const data = JSON.parse(localStorage.getItem(k));
-            if (data && typeof data === 'object') {
+            if (data && typeof data === 'object' && hasSheetContent(data)) {
               sheets.push({ sheet_key: k.slice(STORAGE_PREFIX.length), data });
+            } else {
+              emptyKeys.push(k);
             }
           } catch {
             // abaikan key rusak
           }
         }
+        emptyKeys.forEach((k) => localStorage.removeItem(k));
         return sheets;
       }
 
@@ -344,17 +383,59 @@
           keyEl.className = 'profile-sheet-key';
           keyEl.textContent = sheet_key.replace(/^(week|month|cal)::/, '');
 
+          const actionsWrap = document.createElement('div');
+          actionsWrap.className = 'profile-sheet-actions';
+
           const badge = document.createElement('span');
           badge.className = 'profile-sheet-badge';
           badge.textContent = getViewBadgeLabel(sheet_key);
 
-          top.append(keyEl, badge);
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'profile-sheet-del';
+          delBtn.textContent = '×';
+          delBtn.title = `Hapus ${sheet_key}`;
+          delBtn.setAttribute('aria-label', `Hapus lembar kerja ${sheet_key}`);
+          delBtn.addEventListener('click', async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            localStorage.removeItem(STORAGE_PREFIX + sheet_key);
+            if (client && currentUser) {
+              await client
+                .from('planner_sheets')
+                .delete()
+                .eq('user_id', currentUser.id)
+                .eq('sheet_key', sheet_key);
+            }
+            activeSheets = activeSheets.filter((s) => s.sheet_key !== sheet_key);
+            renderStats(activeSheets);
+            renderSheetsList(activeSheets);
+          });
+
+          actionsWrap.append(badge, delBtn);
+          top.append(keyEl, actionsWrap);
 
           const meta = document.createElement('span');
           meta.className = 'profile-sheet-meta';
-          const count = Array.isArray(data?.rows)
-            ? data.rows.filter((r) => String(r.job || '').trim() !== '').length
-            : Object.keys(data?.calDays || {}).length;
+          const rowCount = Array.isArray(data?.rows)
+            ? data.rows.filter((r) => (
+                String(r.job || '').trim() !== '' ||
+                String(r.progres1 || '').trim() !== '' ||
+                String(r.progres2 || '').trim() !== '' ||
+                String(r.progres3 || '').trim() !== '' ||
+                String(r.evaluasi || '').trim() !== '' ||
+                String(r.terminatedNote || '').trim() !== '' ||
+                Boolean(r.terminatedDone) ||
+                (r.days && Object.values(r.days).some(Boolean))
+              )).length
+            : 0;
+          const calCount = sheet_key.startsWith('cal::') && data?.calDays
+            ? Object.values(data.calDays).filter((d) => d.checked || (Array.isArray(d.lines) && d.lines.some((l) => String(l || '').trim() !== ''))).length
+            : 0;
+          const wishCount = Array.isArray(data?.wishlist)
+            ? data.wishlist.filter((w) => String(w || '').trim() !== '').length
+            : 0;
+          const count = sheet_key.startsWith('cal::') ? calCount + wishCount : rowCount + wishCount;
           const timeText = updated_at ? ` • ${new Date(updated_at).toLocaleDateString('id-ID')}` : '';
           meta.textContent = `${count} entri${timeText}`;
 
@@ -435,12 +516,24 @@
             .eq('user_id', currentUser.id)
             .order('updated_at', { ascending: false });
           if (!error && Array.isArray(cloudRows)) {
+            const emptyCloudKeys = [];
             cloudRows.forEach((row) => {
-              if (row.data && typeof row.data === 'object') {
+              if (row.data && typeof row.data === 'object' && hasSheetContent(row.data)) {
                 localStorage.setItem(STORAGE_PREFIX + row.sheet_key, JSON.stringify(row.data));
                 localMap.set(row.sheet_key, row);
+              } else if (row.sheet_key) {
+                emptyCloudKeys.push(row.sheet_key);
+                localStorage.removeItem(STORAGE_PREFIX + row.sheet_key);
+                localMap.delete(row.sheet_key);
               }
             });
+            if (emptyCloudKeys.length > 0) {
+              await client
+                .from('planner_sheets')
+                .delete()
+                .eq('user_id', currentUser.id)
+                .in('sheet_key', emptyCloudKeys);
+            }
           }
         }
         return Array.from(localMap.values());
