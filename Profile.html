@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profil Akun — PANG'S JOB</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="supabase-config.js" defer></script>
+</head>
+<body class="profile-page">
+  <!-- Toolbar Atas -->
+  <header class="toolbar" aria-label="Navigasi profil">
+    <div class="toolbar-group">
+      <a href="index.html" class="btn btn-secondary">&larr; Kembali ke Planner</a>
+      <span id="profile-mode-badge" class="save-badge" role="status" aria-live="polite">Memuat profil...</span>
+    </div>
+    <div class="toolbar-actions">
+      <a href="Auth.html" id="btn-profile-login" class="btn btn-primary" hidden>Masuk / Daftar</a>
+      <button type="button" id="btn-profile-logout" class="btn btn-danger" hidden>Keluar</button>
+    </div>
+  </header>
+
+  <main class="profile-shell">
+    <!-- Kartu Hero Profil -->
+    <section class="comic-card profile-hero-card" aria-labelledby="profile-heading">
+      <div class="board-banner profile-banner">
+        <h1 id="profile-heading">KARTU PROFIL PANG</h1>
+      </div>
+
+      <div class="profile-hero-body">
+        <div class="profile-avatar-col">
+          <div id="profile-avatar" class="profile-avatar" aria-hidden="true">PG</div>
+          <span id="profile-role-pill" class="profile-role-pill">Mode Lokal</span>
+        </div>
+
+        <div class="profile-identity-col">
+          <div class="profile-name-row">
+            <h2 id="profile-display-name" class="profile-display-name">Pengguna Pang</h2>
+            <span id="profile-year-badge" class="profile-year-badge">2026</span>
+          </div>
+          <p id="profile-email-text" class="profile-email-text">Belum masuk ke akun cloud</p>
+          <p id="profile-motto-text" class="profile-motto-text">"Sedikit demi sedikit, yang penting jalan terus."</p>
+          <p id="profile-joined-text" class="profile-joined-text">Penyimpanan: LocalStorage Browser</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Grid Statistik Produktivitas -->
+    <section class="profile-stats-grid" aria-label="Statistik produktivitas">
+      <article class="comic-card profile-stat-card">
+        <span class="stat-label">Lembar Kerja</span>
+        <strong id="stat-sheets" class="stat-value">0</strong>
+        <span class="stat-sub">Harian, Mingguan, Bulanan</span>
+      </article>
+
+      <article class="comic-card profile-stat-card">
+        <span class="stat-label">Total Tugas</span>
+        <strong id="stat-tasks" class="stat-value">0</strong>
+        <span class="stat-sub">Baris job tercatat</span>
+      </article>
+
+      <article class="comic-card profile-stat-card">
+        <span class="stat-label">Tugas Selesai</span>
+        <strong id="stat-done" class="stat-value">0</strong>
+        <span class="stat-sub">Ditandai Terminated</span>
+      </article>
+
+      <article class="comic-card profile-stat-card">
+        <span class="stat-label">Progres Total</span>
+        <strong id="stat-rate" class="stat-value">0%</strong>
+        <div class="progress-track" aria-hidden="true">
+          <div id="stat-rate-fill" class="progress-fill"></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Grid Pengaturan & Aksi -->
+    <div class="profile-main-grid">
+      <!-- Form Edit Profil -->
+      <section class="comic-card profile-panel" aria-labelledby="edit-profile-title">
+        <div class="cal-subcard-header">
+          <h2 id="edit-profile-title">Edit Identitas Profil</h2>
+        </div>
+
+        <form id="profile-edit-form" class="profile-form">
+          <label class="auth-field">
+            <span>Nama Panggilan</span>
+            <input type="text" id="input-full-name" maxlength="40" placeholder="Contoh: Pang">
+          </label>
+
+          <label class="auth-field">
+            <span>Motto / Bio Singkat</span>
+            <input type="text" id="input-motto" maxlength="100" placeholder="Contoh: Fokus satu per satu hari ini!">
+          </label>
+
+          <label class="auth-field">
+            <span>Target Tahun</span>
+            <input type="text" id="input-target-year" maxlength="4" value="2026" placeholder="2026">
+          </label>
+
+          <p id="profile-save-msg" class="auth-message" role="status" aria-live="polite" hidden></p>
+
+          <button type="submit" id="btn-save-profile" class="btn btn-primary profile-full-btn">
+            Simpan Perubahan Profil
+          </button>
+        </form>
+      </section>
+
+      <!-- Panel Keamanan & Cadangan Data -->
+      <section class="comic-card profile-panel" aria-labelledby="security-backup-title">
+        <div class="cal-subcard-header">
+          <h2 id="security-backup-title">Keamanan &amp; Cadangan Data</h2>
+        </div>
+
+        <div class="profile-panel-body">
+          <div class="profile-backup-box">
+            <p class="profile-helper-text">
+              Simpan cadangan seluruh lembar kerja Anda dalam satu file JSON, atau sinkronkan data lokal ke akun PostgreSQL.
+            </p>
+            <div class="profile-btn-stack">
+              <button type="button" id="btn-backup-json" class="btn btn-secondary">Download Backup (.json)</button>
+              <button type="button" id="btn-profile-sync" class="btn btn-primary" hidden>Upload Data Lokal ke Cloud</button>
+            </div>
+            <p id="profile-sync-msg" class="auth-message" role="status" aria-live="polite" hidden></p>
+          </div>
+
+          <form id="password-change-form" class="profile-form profile-pw-box" hidden>
+            <h3 class="profile-subheading">Ganti Password Akun</h3>
+            <label class="auth-field">
+              <span>Password Baru</span>
+              <div class="password-wrap">
+                <input type="password" id="new-password" minlength="6" required autocomplete="new-password" placeholder="Minimal 6 karakter">
+                <button type="button" class="btn-toggle-pw" data-target="new-password">Lihat</button>
+              </div>
+            </label>
+            <p id="pw-change-msg" class="auth-message" role="status" aria-live="polite" hidden></p>
+            <button type="submit" id="btn-change-pw" class="btn btn-secondary profile-full-btn">
+              Perbarui Password
+            </button>
+          </form>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    window.addEventListener('DOMContentLoaded', async () => {
+      const STORAGE_PREFIX = 'pangs_job_planner_v1::';
+      const PROFILE_CACHE_KEY = 'pangs_profile_v1';
+      const cfg = window.PANG_SUPABASE_CONFIG || {};
+      const hasSupa = Boolean(window.supabase && cfg.url && cfg.anonKey);
+      const client = hasSupa ? window.supabase.createClient(cfg.url.trim(), cfg.anonKey.trim()) : null;
+
+      const modeBadge = document.getElementById('profile-mode-badge');
+      const btnLogin = document.getElementById('btn-profile-login');
+      const btnLogout = document.getElementById('btn-profile-logout');
+      const avatarEl = document.getElementById('profile-avatar');
+      const rolePill = document.getElementById('profile-role-pill');
+      const displayNameEl = document.getElementById('profile-display-name');
+      const yearBadgeEl = document.getElementById('profile-year-badge');
+      const emailTextEl = document.getElementById('profile-email-text');
+      const mottoTextEl = document.getElementById('profile-motto-text');
+      const joinedTextEl = document.getElementById('profile-joined-text');
+
+      const inputName = document.getElementById('input-full-name');
+      const inputMotto = document.getElementById('input-motto');
+      const inputYear = document.getElementById('input-target-year');
+      const editForm = document.getElementById('profile-edit-form');
+      const saveMsg = document.getElementById('profile-save-msg');
+
+      const btnBackupJson = document.getElementById('btn-backup-json');
+      const btnSyncCloud = document.getElementById('btn-profile-sync');
+      const syncMsg = document.getElementById('profile-sync-msg');
+      const pwForm = document.getElementById('password-change-form');
+      const pwMsg = document.getElementById('pw-change-msg');
+
+      const statSheets = document.getElementById('stat-sheets');
+      const statTasks = document.getElementById('stat-tasks');
+      const statDone = document.getElementById('stat-done');
+      const statRate = document.getElementById('stat-rate');
+      const statRateFill = document.getElementById('stat-rate-fill');
+
+      let currentUser = null;
+
+      function setMsg(el, text, isError) {
+        if (!el) return;
+        el.textContent = text;
+        el.hidden = !text;
+        el.classList.toggle('is-error', Boolean(isError));
+        el.classList.toggle('is-ok', !isError && Boolean(text));
+      }
+
+      function getInitials(name, email) {
+        const src = (name || email || 'PG').trim();
+        const parts = src.split(/\s+/);
+        if (parts.length >= 2) {
+          return (parts[0][0] + parts[1][0]).toUpperCase();
+        }
+        return src.slice(0, 2).toUpperCase();
+      }
+
+      function readLocalProfile() {
+        try {
+          return JSON.parse(localStorage.getItem(PROFILE_CACHE_KEY)) || {};
+        } catch {
+          return {};
+        }
+      }
+
+      function readLocalSheets() {
+        const sheets = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (!k || !k.startsWith(STORAGE_PREFIX)) continue;
+          try {
+            const data = JSON.parse(localStorage.getItem(k));
+            if (data && typeof data === 'object') {
+              sheets.push({ sheet_key: k.slice(STORAGE_PREFIX.length), data });
+            }
+          } catch {
+            // abaikan key rusak
+          }
+        }
+        return sheets;
+      }
+
+      function renderStats(sheets) {
+        let totalTasks = 0;
+        let doneTasks = 0;
+
+        sheets.forEach(({ sheet_key, data }) => {
+          if (sheet_key.startsWith('cal::')) {
+            const calDays = data.calDays || {};
+            Object.values(calDays).forEach((day) => {
+              const hasText = Array.isArray(day.lines) && day.lines.some((l) => String(l || '').trim() !== '');
+              if (hasText || day.checked) {
+                totalTasks++;
+                if (day.checked) doneTasks++;
+              }
+            });
+            return;
+          }
+
+          if (Array.isArray(data.rows)) {
+            data.rows.forEach((row) => {
+              const hasJob = String(row.job || '').trim() !== '';
+              if (sheet_key.startsWith('month::')) {
+                if (hasJob) {
+                  totalTasks++;
+                  const anyDone = Object.values(row.days || {}).some(Boolean);
+                  if (anyDone) doneTasks++;
+                }
+              } else if (hasJob || row.terminatedDone) {
+                totalTasks++;
+                if (row.terminatedDone) doneTasks++;
+              }
+            });
+          }
+        });
+
+        const pct = totalTasks > 0 ? Math.round((doneTasks / totalTasks) * 100) : 0;
+        statSheets.textContent = String(sheets.length);
+        statTasks.textContent = String(totalTasks);
+        statDone.textContent = String(doneTasks);
+        statRate.textContent = `${pct}%`;
+        statRateFill.style.width = `${pct}%`;
+      }
+
+      function applyProfileUI(user, localProf) {
+        const meta = (user && user.user_metadata) || {};
+        const name = meta.full_name || localProf.full_name || 'Pengguna Pang';
+        const motto = meta.motto || localProf.motto || 'Sedikit demi sedikit, yang penting jalan terus.';
+        const year = meta.target_year || localProf.target_year || '2026';
+
+        displayNameEl.textContent = name;
+        mottoTextEl.textContent = `"${motto}"`;
+        yearBadgeEl.textContent = year;
+        avatarEl.textContent = getInitials(name, user?.email);
+
+        inputName.value = meta.full_name || localProf.full_name || '';
+        inputMotto.value = meta.motto || localProf.motto || '';
+        inputYear.value = year;
+
+        if (user) {
+          modeBadge.textContent = 'Terhubung ke Cloud';
+          rolePill.textContent = 'Akun Cloud';
+          rolePill.classList.add('is-cloud');
+          emailTextEl.textContent = user.email || user.id;
+          const created = user.created_at ? new Date(user.created_at).toLocaleDateString('id-ID', {
+            day: 'numeric', month: 'long', year: 'numeric'
+          }) : '-';
+          joinedTextEl.textContent = `Bergabung sejak: ${created}`;
+          btnLogin.hidden = true;
+          btnLogout.hidden = false;
+          btnSyncCloud.hidden = false;
+          pwForm.hidden = false;
+        } else {
+          modeBadge.textContent = 'Mode Lokal (LocalStorage)';
+          rolePill.textContent = 'Mode Lokal';
+          rolePill.classList.remove('is-cloud');
+          emailTextEl.textContent = 'Belum masuk ke akun cloud';
+          joinedTextEl.textContent = 'Penyimpanan: LocalStorage Browser';
+          btnLogin.hidden = false;
+          btnLogout.hidden = true;
+          btnSyncCloud.hidden = true;
+          pwForm.hidden = true;
+        }
+      }
+
+      // Toggle lihat/sembunyikan password
+      document.querySelectorAll('.btn-toggle-pw').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = document.getElementById(btn.dataset.target);
+          if (!target) return;
+          const isHidden = target.type === 'password';
+          target.type = isHidden ? 'text' : 'password';
+          btn.textContent = isHidden ? 'Tutup' : 'Lihat';
+        });
+      });
+
+      // Muat sesi Supabase & statistik
+      if (client) {
+        const { data } = await client.auth.getSession();
+        currentUser = data?.session?.user || null;
+      }
+
+      const localProf = readLocalProfile();
+      applyProfileUI(currentUser, localProf);
+
+      let activeSheets = readLocalSheets();
+      if (client && currentUser) {
+        const { data: cloudRows, error } = await client
+          .from('planner_sheets')
+          .select('sheet_key, data')
+          .eq('user_id', currentUser.id);
+        if (!error && Array.isArray(cloudRows) && cloudRows.length > 0) {
+          activeSheets = cloudRows;
+        }
+      }
+      renderStats(activeSheets);
+
+      // Simpan Edit Profil
+      editForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const payload = {
+          full_name: inputName.value.trim(),
+          motto: inputMotto.value.trim(),
+          target_year: inputYear.value.trim() || '2026'
+        };
+
+        localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(payload));
+        applyProfileUI(currentUser, payload);
+
+        if (client && currentUser) {
+          setMsg(saveMsg, 'Menyimpan ke akun Cloud...', false);
+          const { data, error } = await client.auth.updateUser({ data: payload });
+          if (error) {
+            setMsg(saveMsg, `Tersimpan lokal, gagal update Cloud: ${error.message}`, true);
+            return;
+          }
+          currentUser = data.user;
+          applyProfileUI(currentUser, payload);
+          setMsg(saveMsg, 'Profil berhasil diperbarui di Cloud!', false);
+        } else {
+          setMsg(saveMsg, 'Profil tersimpan di LocalStorage!', false);
+        }
+      });
+
+      // Download Backup JSON
+      btnBackupJson.addEventListener('click', () => {
+        const backup = {
+          exported_at: new Date().toISOString(),
+          profile: readLocalProfile(),
+          sheets: activeSheets
+        };
+        const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `pangs-job-backup-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+
+      // Upload Data Lokal ke Cloud
+      btnSyncCloud.addEventListener('click', async () => {
+        if (!client || !currentUser) return;
+        const localSheets = readLocalSheets();
+        if (localSheets.length === 0) {
+          setMsg(syncMsg, 'Tidak ada data lokal yang perlu diupload.', false);
+          return;
+        }
+        const rows = localSheets.map(({ sheet_key, data }) => {
+          let viewType = 'daily';
+          if (sheet_key.startsWith('week::')) viewType = 'weekly';
+          else if (sheet_key.startsWith('month::')) viewType = 'monthly';
+          else if (sheet_key.startsWith('cal::')) viewType = 'calendar';
+          return {
+            user_id: currentUser.id,
+            view_type: viewType,
+            sheet_key,
+            data,
+            updated_at: new Date().toISOString()
+          };
+        });
+        setMsg(syncMsg, `Mengupload ${rows.length} lembar kerja...`, false);
+        const { error } = await client
+          .from('planner_sheets')
+          .upsert(rows, { onConflict: 'user_id,sheet_key' });
+        if (error) {
+          setMsg(syncMsg, `Gagal upload: ${error.message}`, true);
+        } else {
+          setMsg(syncMsg, `${rows.length} lembar kerja berhasil disinkronkan!`, false);
+          renderStats(localSheets);
+        }
+      });
+
+      // Ganti Password
+      pwForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (!client || !currentUser) return;
+        const nextPw = document.getElementById('new-password').value;
+        setMsg(pwMsg, 'Memperbarui password...', false);
+        const { error } = await client.auth.updateUser({ password: nextPw });
+        if (error) {
+          setMsg(pwMsg, error.message, true);
+        } else {
+          setMsg(pwMsg, 'Password berhasil diperbarui!', false);
+          pwForm.reset();
+        }
+      });
+
+      // Logout
+      btnLogout.addEventListener('click', async () => {
+        if (client) {
+          await client.auth.signOut();
+        }
+        window.location.replace('Auth.html');
+      });
+    });
+  </script>
+</body>
+</html>
