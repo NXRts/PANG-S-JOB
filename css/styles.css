@@ -1454,6 +1454,32 @@ body.is-auth-locked .planner-canvas button.mt-del-btn {
   color: #fff;
 }
 
+.profile-sheet-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.profile-sheet-del {
+  appearance: none;
+  border: 1.5px solid #fca5a5;
+  background: #fee2e2;
+  color: #991b1b;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.profile-sheet-del:hover {
+  background: #fecaca;
+}
+
 .profile-sheet-key {
   font-size: 0.86rem;
   font-weight: 800;

@@ -270,8 +270,62 @@
     }
   }
 
+  function hasSheetContent(sheetData) {
+    if (!sheetData || typeof sheetData !== 'object') return false;
+    if (String(sheetData.wishlistNote || '').trim() !== '') return true;
+    if (Array.isArray(sheetData.wishlist) && sheetData.wishlist.some((w) => String(w || '').trim() !== '')) return true;
+    if (Array.isArray(sheetData.reminders) && sheetData.reminders.some((r) => String(r || '').trim() !== '')) return true;
+    if (Array.isArray(sheetData.rows)) {
+      const anyRow = sheetData.rows.some((r) => {
+        if (!r || typeof r !== 'object') return false;
+        if (
+          String(r.job || '').trim() !== '' ||
+          String(r.dueDate || '').trim() !== '' ||
+          String(r.progres1 || '').trim() !== '' ||
+          String(r.progres2 || '').trim() !== '' ||
+          String(r.progres3 || '').trim() !== '' ||
+          String(r.evaluasi || '').trim() !== '' ||
+          String(r.terminatedNote || '').trim() !== '' ||
+          Boolean(r.terminatedDone)
+        ) {
+          return true;
+        }
+        return r.days && typeof r.days === 'object' && Object.values(r.days).some(Boolean);
+      });
+      if (anyRow) return true;
+    }
+    if (sheetData.calDays && typeof sheetData.calDays === 'object') {
+      const anyCal = Object.values(sheetData.calDays).some((d) => {
+        if (!d || typeof d !== 'object') return false;
+        if (d.checked) return true;
+        return Array.isArray(d.lines) && d.lines.some((l) => String(l || '').trim() !== '');
+      });
+      if (anyCal) return true;
+    }
+    return false;
+  }
+
   async function persistState() {
     const storageKey = getActiveStorageKey();
+    const isFilled = hasSheetContent(state);
+
+    if (!isFilled) {
+      localStorage.removeItem(STORAGE_PREFIX + storageKey);
+      if (supabaseClient && currentUser) {
+        try {
+          await supabaseClient
+            .from('planner_sheets')
+            .delete()
+            .eq('user_id', currentUser.id)
+            .eq('sheet_key', storageKey);
+        } catch {
+          // Abaikan jika offline
+        }
+      }
+      setSaveBadge('Kosong (tidak disimpan)', false);
+      return;
+    }
+
     try {
       localStorage.setItem(STORAGE_PREFIX + storageKey, JSON.stringify(state));
       if (!supabaseClient || !currentUser) {
@@ -1524,7 +1578,7 @@
         else if (sheetKey.startsWith('cal::')) viewType = 'calendar';
         try {
           const parsed = JSON.parse(localStorage.getItem(k));
-          if (parsed && typeof parsed === 'object') {
+          if (parsed && typeof parsed === 'object' && hasSheetContent(parsed)) {
             payloads.push({
               user_id: currentUser.id,
               view_type: viewType,
@@ -1532,6 +1586,8 @@
               data: parsed,
               updated_at: new Date().toISOString()
             });
+          } else {
+            localStorage.removeItem(k);
           }
         } catch {
           // Abaikan key lokal yang rusak
