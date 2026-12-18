@@ -116,8 +116,13 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
+  text-decoration: none;
   transition: transform 0.1s ease, box-shadow 0.1s ease;
   box-shadow: 2px 2px 0 var(--border-ink);
+}
+
+.btn[hidden] {
+  display: none;
 }
 
 .btn:hover {
@@ -1392,6 +1397,72 @@ body.is-auth-locked .planner-canvas button.mt-del-btn {
   .profile-name-row {
     justify-content: center;
   }
+}
+
+.profile-sheets-card {
+  overflow: hidden;
+}
+
+.profile-sheets-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.profile-sheets-list {
+  padding: 0.85rem 1.15rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.65rem;
+}
+
+.profile-sheet-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.65rem 0.8rem;
+  border: 2px solid var(--border-ink);
+  border-radius: 8px;
+  background: #f9fafb;
+  text-decoration: none;
+  color: var(--ink);
+  box-shadow: 2px 2px 0 var(--border-ink);
+  transition: transform 0.1s ease, background-color 0.12s ease;
+}
+
+.profile-sheet-item:hover {
+  transform: translate(-1px, -1px);
+  background: #fef9c3;
+}
+
+.profile-sheet-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.profile-sheet-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  padding: 0.12rem 0.45rem;
+  border-radius: 999px;
+  background: var(--blue-banner);
+  color: #fff;
+}
+
+.profile-sheet-key {
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.profile-sheet-meta {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #4b5563;
 }
 
 /* === Monthly Habit / Job Tracker Grid (Bulanan) === */
