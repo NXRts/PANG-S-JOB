@@ -124,7 +124,12 @@
             </p>
             <div class="profile-btn-stack">
               <button type="button" id="btn-backup-json" class="btn btn-secondary">Download Backup (.json)</button>
-              <button type="button" id="btn-profile-sync" class="btn btn-primary" hidden>Upload Data Lokal ke Cloud</button>
+              <label class="btn btn-secondary file-upload-btn" for="restore-json-input">
+                Restore Backup (.json)
+                <input type="file" id="restore-json-input" accept=".json" hidden>
+              </label>
+              <button type="button" id="btn-profile-sync" class="btn btn-primary" hidden>Upload Lokal ke Cloud</button>
+              <button type="button" id="btn-profile-pull" class="btn btn-secondary" hidden>Tarik Data Cloud</button>
             </div>
             <p id="profile-sync-msg" class="auth-message" role="status" aria-live="polite" hidden></p>
           </div>
@@ -146,6 +151,17 @@
         </div>
       </section>
     </div>
+
+    <!-- Daftar Lembar Kerja Tersimpan (Terintegrasi dengan index.html & Cloud) -->
+    <section class="comic-card profile-sheets-card" aria-labelledby="sheets-list-title">
+      <div class="cal-subcard-header profile-sheets-header">
+        <h2 id="sheets-list-title">Lembar Kerja Tersimpan</h2>
+        <span id="sheets-source-label" class="stat-sub">Klik kartu untuk langsung buka di Planner</span>
+      </div>
+      <div id="profile-sheets-list" class="profile-sheets-list">
+        <p class="profile-helper-text">Memuat daftar lembar kerja...</p>
+      </div>
+    </section>
   </main>
 
   <script>
@@ -174,10 +190,13 @@
       const saveMsg = document.getElementById('profile-save-msg');
 
       const btnBackupJson = document.getElementById('btn-backup-json');
+      const restoreJsonInput = document.getElementById('restore-json-input');
       const btnSyncCloud = document.getElementById('btn-profile-sync');
+      const btnPullCloud = document.getElementById('btn-profile-pull');
       const syncMsg = document.getElementById('profile-sync-msg');
       const pwForm = document.getElementById('password-change-form');
       const pwMsg = document.getElementById('pw-change-msg');
+      const sheetsListEl = document.getElementById('profile-sheets-list');
 
       const statSheets = document.getElementById('stat-sheets');
       const statTasks = document.getElementById('stat-tasks');
@@ -271,6 +290,79 @@
         statRateFill.style.width = `${pct}%`;
       }
 
+      function sheetKeyToUrl(sheetKey) {
+        if (sheetKey.startsWith('week::')) {
+          const m = sheetKey.match(/^week::(\d{4})-W(\d{2})$/);
+          if (m) {
+            const jan4 = new Date(Date.UTC(Number(m[1]), 0, 4));
+            const dayOff = (jan4.getUTCDay() || 7) - 1;
+            const monday = new Date(jan4);
+            monday.setUTCDate(jan4.getUTCDate() - dayOff + (Number(m[2]) - 1) * 7);
+            return `../index.html?view=weekly&date=${monday.toISOString().slice(0, 10)}`;
+          }
+          return '../index.html?view=weekly';
+        }
+        if (sheetKey.startsWith('month::')) {
+          const ym = sheetKey.slice('month::'.length);
+          return `../index.html?view=monthly&date=${ym}-01`;
+        }
+        if (sheetKey.startsWith('cal::')) {
+          const ym = sheetKey.slice('cal::'.length);
+          return `../index.html?view=calendar&date=${ym}-01`;
+        }
+        return `../index.html?view=daily&date=${sheetKey}`;
+      }
+
+      function getViewBadgeLabel(sheetKey) {
+        if (sheetKey.startsWith('week::')) return 'Mingguan';
+        if (sheetKey.startsWith('month::')) return 'Bulanan';
+        if (sheetKey.startsWith('cal::')) return 'Kalender';
+        return 'Harian';
+      }
+
+      function renderSheetsList(sheets) {
+        if (!sheetsListEl) return;
+        sheetsListEl.innerHTML = '';
+        if (!sheets || sheets.length === 0) {
+          const p = document.createElement('p');
+          p.className = 'profile-helper-text';
+          p.textContent = 'Belum ada lembar kerja tersimpan.';
+          sheetsListEl.appendChild(p);
+          return;
+        }
+
+        const sorted = [...sheets].sort((a, b) => a.sheet_key.localeCompare(b.sheet_key)).reverse();
+        sorted.forEach(({ sheet_key, data, updated_at }) => {
+          const link = document.createElement('a');
+          link.className = 'profile-sheet-item';
+          link.href = sheetKeyToUrl(sheet_key);
+
+          const top = document.createElement('div');
+          top.className = 'profile-sheet-top';
+
+          const keyEl = document.createElement('span');
+          keyEl.className = 'profile-sheet-key';
+          keyEl.textContent = sheet_key.replace(/^(week|month|cal)::/, '');
+
+          const badge = document.createElement('span');
+          badge.className = 'profile-sheet-badge';
+          badge.textContent = getViewBadgeLabel(sheet_key);
+
+          top.append(keyEl, badge);
+
+          const meta = document.createElement('span');
+          meta.className = 'profile-sheet-meta';
+          const count = Array.isArray(data?.rows)
+            ? data.rows.filter((r) => String(r.job || '').trim() !== '').length
+            : Object.keys(data?.calDays || {}).length;
+          const timeText = updated_at ? ` • ${new Date(updated_at).toLocaleDateString('id-ID')}` : '';
+          meta.textContent = `${count} entri${timeText}`;
+
+          link.append(top, meta);
+          sheetsListEl.appendChild(link);
+        });
+      }
+
       function applyProfileUI(user, localProf) {
         const meta = (user && user.user_metadata) || {};
         const name = meta.full_name || localProf.full_name || 'Pengguna Pang';
@@ -298,6 +390,7 @@
           btnLogin.hidden = true;
           btnLogout.hidden = false;
           btnSyncCloud.hidden = false;
+          if (btnPullCloud) btnPullCloud.hidden = false;
           pwForm.hidden = false;
         } else {
           modeBadge.textContent = 'Mode Lokal (LocalStorage)';
@@ -308,6 +401,7 @@
           btnLogin.hidden = false;
           btnLogout.hidden = true;
           btnSyncCloud.hidden = true;
+          if (btnPullCloud) btnPullCloud.hidden = true;
           pwForm.hidden = true;
         }
       }
@@ -332,17 +426,29 @@
       const localProf = readLocalProfile();
       applyProfileUI(currentUser, localProf);
 
-      let activeSheets = readLocalSheets();
-      if (client && currentUser) {
-        const { data: cloudRows, error } = await client
-          .from('planner_sheets')
-          .select('sheet_key, data')
-          .eq('user_id', currentUser.id);
-        if (!error && Array.isArray(cloudRows) && cloudRows.length > 0) {
-          activeSheets = cloudRows;
+      async function fetchAndSyncCloudSheets() {
+        const localMap = new Map(readLocalSheets().map((s) => [s.sheet_key, s]));
+        if (client && currentUser) {
+          const { data: cloudRows, error } = await client
+            .from('planner_sheets')
+            .select('sheet_key, data, updated_at')
+            .eq('user_id', currentUser.id)
+            .order('updated_at', { ascending: false });
+          if (!error && Array.isArray(cloudRows)) {
+            cloudRows.forEach((row) => {
+              if (row.data && typeof row.data === 'object') {
+                localStorage.setItem(STORAGE_PREFIX + row.sheet_key, JSON.stringify(row.data));
+                localMap.set(row.sheet_key, row);
+              }
+            });
+          }
         }
+        return Array.from(localMap.values());
       }
+
+      let activeSheets = await fetchAndSyncCloudSheets();
       renderStats(activeSheets);
+      renderSheetsList(activeSheets);
 
       // Simpan Edit Profil
       editForm.addEventListener('submit', async (e) => {
@@ -388,6 +494,47 @@
         a.remove();
         URL.revokeObjectURL(url);
       });
+
+      // Tarik Data dari Cloud ke LocalStorage
+      if (btnPullCloud) {
+        btnPullCloud.addEventListener('click', async () => {
+          if (!client || !currentUser) return;
+          setMsg(syncMsg, 'Mengambil data terbaru dari PostgreSQL...', false);
+          activeSheets = await fetchAndSyncCloudSheets();
+          renderStats(activeSheets);
+          renderSheetsList(activeSheets);
+          setMsg(syncMsg, `${activeSheets.length} lembar kerja berhasil disinkronkan dari Cloud!`, false);
+        });
+      }
+
+      // Restore Backup JSON
+      if (restoreJsonInput) {
+        restoreJsonInput.addEventListener('change', async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          try {
+            const parsed = JSON.parse(await file.text());
+            if (parsed.profile && typeof parsed.profile === 'object') {
+              localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify(parsed.profile));
+              applyProfileUI(currentUser, parsed.profile);
+            }
+            const sheets = Array.isArray(parsed.sheets) ? parsed.sheets : [];
+            sheets.forEach((s) => {
+              if (s.sheet_key && s.data) {
+                localStorage.setItem(STORAGE_PREFIX + s.sheet_key, JSON.stringify(s.data));
+              }
+            });
+            activeSheets = readLocalSheets();
+            renderStats(activeSheets);
+            renderSheetsList(activeSheets);
+            setMsg(syncMsg, `Backup (${sheets.length} lembar kerja) berhasil dipulihkan ke lokal!`, false);
+          } catch (err) {
+            setMsg(syncMsg, `File backup tidak valid: ${err?.message || err}`, true);
+          } finally {
+            restoreJsonInput.value = '';
+          }
+        });
+      }
 
       // Upload Data Lokal ke Cloud
       btnSyncCloud.addEventListener('click', async () => {

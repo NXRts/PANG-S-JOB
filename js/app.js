@@ -73,6 +73,7 @@
   const btnSyncLocal = document.getElementById('btn-sync-local');
   const btnAuthLogout = document.getElementById('btn-auth-logout');
   const authLockBanner = document.getElementById('auth-lock-banner');
+  const btnProfileLink = document.getElementById('btn-profile-link');
   const plannerCanvas = document.querySelector('.planner-canvas');
 
   const supaCfg = window.PANG_SUPABASE_CONFIG || {};
@@ -1404,7 +1405,30 @@
     }
   }
 
+  function updateProfileLinkLabel() {
+    if (!btnProfileLink) return;
+    let displayName = '';
+    if (currentUser?.user_metadata?.full_name) {
+      displayName = currentUser.user_metadata.full_name;
+      try {
+        const cached = JSON.parse(localStorage.getItem('pangs_profile_v1') || '{}');
+        localStorage.setItem('pangs_profile_v1', JSON.stringify({ ...cached, ...currentUser.user_metadata }));
+      } catch {
+        // abaikan
+      }
+    } else {
+      try {
+        const cached = JSON.parse(localStorage.getItem('pangs_profile_v1') || '{}');
+        displayName = cached.full_name || '';
+      } catch {
+        displayName = '';
+      }
+    }
+    btnProfileLink.textContent = displayName ? `Profil: ${displayName}` : 'Profil';
+  }
+
   function updateAuthUI() {
+    updateProfileLinkLabel();
     if (!btnAuthOpen) return;
     if (currentUser) {
       btnAuthOpen.textContent = currentUser.email ? `Cloud: ${currentUser.email.split('@')[0]}` : 'Akun Cloud';
@@ -1532,6 +1556,16 @@
   }
 
   async function initApp() {
+    const params = new URLSearchParams(window.location.search);
+    const qView = params.get('view');
+    const qDate = params.get('date');
+    if (qView && ['daily', 'weekly', 'monthly', 'calendar'].includes(qView)) {
+      currentView = qView;
+    }
+    if (qDate && /^\d{4}-\d{2}-\d{2}$/.test(qDate)) {
+      currentDateKey = qDate;
+    }
+
     updateAuthUI();
     if (supabaseClient) {
       const { data } = await supabaseClient.auth.getSession();
