@@ -1122,7 +1122,9 @@ body.auth-page {
 }
 
 .auth-back-link {
-  font-size: 0.82rem;
+  display: inline-block;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.84rem;
   font-weight: 700;
   color: var(--blue-banner);
   text-decoration: none;
@@ -1130,6 +1132,52 @@ body.auth-page {
 
 .auth-back-link:hover {
   text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+  body.auth-page {
+    padding: 0.85rem 0.65rem 1.5rem;
+    align-content: start;
+  }
+
+  .auth-card-banner {
+    padding: 0.85rem 1rem;
+  }
+
+  .auth-card-banner h1 {
+    font-size: 1.25rem;
+  }
+
+  .auth-card-sub {
+    font-size: 0.78rem;
+  }
+
+  .auth-card-body {
+    padding: 1rem;
+    gap: 0.8rem;
+  }
+
+  .auth-tab {
+    min-height: 42px;
+    font-size: 0.86rem;
+  }
+
+  .auth-field input {
+    min-height: 44px;
+    font-size: 1rem;
+    padding: 0.5rem 0.7rem;
+  }
+
+  .btn-toggle-pw {
+    min-height: 44px;
+    min-width: 56px;
+    font-size: 0.78rem;
+  }
+
+  .auth-submit-btn {
+    min-height: 46px;
+    font-size: 0.95rem;
+  }
 }
 
 /* Banner Kunci Saat Belum Login di index.html */
