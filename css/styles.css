@@ -1435,15 +1435,54 @@ body.is-auth-locked .planner-canvas button.mt-del-btn {
   }
 }
 
+@media (max-width: 640px) {
+  body.profile-page .toolbar-actions {
+    grid-template-columns: 1fr;
+  }
+
+  body.profile-page .auth-field input {
+    min-height: 44px;
+    font-size: 1rem;
+  }
+
+  body.profile-page .btn-toggle-pw {
+    min-height: 44px;
+    min-width: 56px;
+  }
+}
+
 @media (max-width: 520px) {
   .profile-hero-body {
     flex-direction: column;
     text-align: center;
     padding: 1.1rem;
+    gap: 0.9rem;
+  }
+
+  .profile-identity-col {
+    flex: initial;
+    width: 100%;
   }
 
   .profile-name-row {
     justify-content: center;
+  }
+
+  .profile-stats-grid {
+    gap: 0.65rem;
+  }
+
+  .profile-stat-card {
+    padding: 0.8rem 0.85rem;
+  }
+
+  .stat-value {
+    font-size: 1.65rem;
+  }
+
+  .profile-btn-stack {
+    display: grid;
+    grid-template-columns: 1fr;
   }
 }
 
@@ -1537,6 +1576,13 @@ body.is-auth-locked .planner-canvas button.mt-del-btn {
   font-size: 0.74rem;
   font-weight: 600;
   color: #4b5563;
+}
+
+@media (max-width: 520px) {
+  .profile-sheets-list {
+    grid-template-columns: 1fr;
+    padding: 0.85rem;
+  }
 }
 
 /* === Monthly Habit / Job Tracker Grid (Bulanan) === */
